@@ -76,7 +76,7 @@ export function provideRuntimeI18n(
   const normalizedCfg: RuntimeI18nConfig = {
     ...cfg,
     fallbacks: dedupedFallbacks.length ? dedupedFallbacks : undefined,
-    onMissingKey: cfg.onMissingKey ?? ((k) => k),
+    onMissingKey: cfg.onMissingKey ?? ((k: string) => k),
   };
 
   const normalizedOpts: RuntimeI18nOptions = {
@@ -89,6 +89,9 @@ export function provideRuntimeI18n(
     cacheKeyPrefix:
       providedOptions?.cacheKeyPrefix ?? '@ngx-runtime-i18n:catalog:',
     preferNavigatorBase: providedOptions?.preferNavigatorBase ?? true,
+    syncDocumentLang: providedOptions?.syncDocumentLang ?? true,
+    catalogVersion: providedOptions?.catalogVersion,
+    pseudoLocales: providedOptions?.pseudoLocales ?? false,
   };
 
   return [

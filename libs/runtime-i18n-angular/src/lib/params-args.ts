@@ -1,4 +1,13 @@
-import type { TranslationKey, TranslationParams } from '@ngx-runtime-i18n/core';
+import type { FormatOptions, TranslationKey, TranslationParams } from '@ngx-runtime-i18n/core';
+
+/**
+ * Per-call overrides for `t()`: format in another language, or override the time zone,
+ * calendar, numbering system or bidi isolation for this one message.
+ * @publicApi
+ */
+export interface TranslateCallOptions extends FormatOptions {
+  lang?: string;
+}
 
 /**
  * Makes the params argument to `t()`/`transform()` required exactly when
@@ -13,4 +22,6 @@ import type { TranslationKey, TranslationParams } from '@ngx-runtime-i18n/core';
  * @internal
  */
 export type ParamsArgs<K extends TranslationKey, P = TranslationParams<K>> =
-  Record<string, unknown> extends P ? [params?: P] : [params: P];
+  Record<string, unknown> extends P
+    ? [params?: P, options?: TranslateCallOptions]
+    : [params: P, options?: TranslateCallOptions];

@@ -2,6 +2,7 @@ import {
   ApplicationRef,
   computed,
   DestroyRef,
+  DOCUMENT,
   inject,
   Injectable,
   isSignal,
@@ -11,8 +12,18 @@ import {
   signal,
   TransferState,
 } from '@angular/core';
-import { Catalog, formatIcu, TranslationKey, TranslationParams, PluralResolver } from '@ngx-runtime-i18n/core';
-import type { ParamsArgs } from './params-args';
+import {
+  Catalog,
+  createTranslator,
+  formatDate,
+  formatNumber,
+  FormatOptions,
+  resolveLang,
+  TranslationKey,
+  TranslationParams,
+  PluralResolver,
+} from '@ngx-runtime-i18n/core';
+import type { ParamsArgs, TranslateCallOptions } from './params-args';
 import { isPlatformBrowser } from '@angular/common';
 import {
   RUNTIME_I18N_CATALOGS,
@@ -63,6 +74,7 @@ export class I18nService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly isBrowserPlatform =
     isBrowser && isPlatformBrowser(this.platformId);
+  private readonly document = inject(DOCUMENT, { optional: true });
 
   private _lang = signal<string>(this.cfg.defaultLang);
   private _ready = signal<boolean>(false);
@@ -81,6 +93,35 @@ export class I18nService {
   /** Named scope catalogs: scope name → (lang → Catalog) */
   private scopeCatalogs = new Map<string, Map<string, Catalog>>();
 
+  // Track missing keys warned in dev mode (dedup once per key)
+  private _warnedMissing = DEV ? new Set<string>() : undefined;
+
+  /** The one lookup and formatting implementation, shared with servers through core. */
+  private readonly translator = createTranslator({
+    catalogs: this.catalogs,
+    defaultLang: this.cfg.defaultLang,
+    fallbacks: this.cfg.fallbacks,
+    supported: this.cfg.supported,
+    pluralResolver: this.pluralResolver ?? undefined,
+    timeZone: this.cfg.timeZone,
+    calendar: this.cfg.calendar,
+    numberingSystem: this.cfg.numberingSystem,
+    isolateParams: this.cfg.isolateParams,
+    directions: this.cfg.directions,
+    pseudoLocales: this.options.pseudoLocales,
+    onMissingKey: (key, ctx) => {
+      if (DEV && !this._warnedMissing?.has(key)) {
+        console.warn(
+          `[ngx-runtime-i18n] Missing key "${key}" across fallback chain [${this.getFallbackChain(ctx.lang).join(
+            ' → '
+          )}]. Provide it in a catalog or customize onMissingKey().`
+        );
+        this._warnedMissing?.add(key);
+      }
+      return this.cfg.onMissingKey ? this.cfg.onMissingKey(key, ctx) : key;
+    },
+  });
+
   /** Currently active language (signal). */
   readonly lang: Signal<string> = this._lang.asReadonly();
   /** True once the initial locale + catalog are available. */
@@ -90,9 +131,8 @@ export class I18nService {
   /** Requested language that is currently being applied. */
   readonly activeSwitchLang: Signal<string | null> =
     this._activeSwitchLang.asReadonly();
-
-  // Track missing keys warned in dev mode (dedup once per key)
-  private _warnedMissing = DEV ? new Set<string>() : undefined;
+  /** Text direction of the active language: `'rtl'` for Arabic, Hebrew, Persian, Urdu and others. */
+  readonly dir: Signal<'ltr' | 'rtl'> = computed(() => this.translator.dir(this._lang()));
 
   constructor() {
     // Peek at any SSR-seeded TransferState snapshot synchronously, here in
@@ -117,6 +157,9 @@ export class I18nService {
         if (snap.lang) this._lang.set(snap.lang);
       }
     }
+    // The server writes <html lang dir> into the HTML it renders, so the first paint is
+    // already right. The browser waits for stability below (no pre-hydration mutations).
+    if (!this.isBrowserPlatform) this.syncDocument();
 
     // Defer initial work until app is stable (prevents pre-hydration mutations).
     // Startup must run once. It awaits locale and catalog loading before it can
@@ -170,14 +213,14 @@ export class I18nService {
       })();
 
       if (initial === this.cfg.defaultLang && candidateFromStorage) {
-        const resolved = resolveSupported(
+        const resolved = resolveLang(
           this.cfg.supported,
           candidateFromStorage,
           !!this.options.preferNavigatorBase
         );
         if (resolved) initial = resolved;
       } else if (initial === this.cfg.defaultLang && candidateFromNavigator) {
-        const resolved = resolveSupported(
+        const resolved = resolveLang(
           this.cfg.supported,
           candidateFromNavigator,
           !!this.options.preferNavigatorBase
@@ -186,6 +229,7 @@ export class I18nService {
       }
 
       this._lang.set(initial);
+      this.syncDocument();
 
       const keep = new Set(this.getFallbackChain(initial));
 
@@ -214,35 +258,42 @@ export class I18nService {
    * Falls back to {@link RuntimeI18nConfig.onMissingKey} or the raw key.
    */
   t<K extends TranslationKey>(key: K, ...args: ParamsArgs<K>): string {
-    const params = args[0];
-    const chain = this.getFallbackChain(this._lang());
+    const [params, options] = args as [TranslationParams<K> | undefined, TranslateCallOptions | undefined];
+    // Most recently loaded scope wins.
+    const scopes = [...this.scopeCatalogs.entries()].reverse().map(([name, catalogs]) => ({ name, catalogs }));
+    return this.translator.t(key, params, { lang: this._lang(), ...options, scopes });
+  }
 
-    // Check scope catalogs first (most recently loaded scope wins)
-    for (const [, scopeMap] of [...this.scopeCatalogs.entries()].reverse()) {
-      for (const candidate of chain) {
-        const scopeCatalog = scopeMap.get(candidate);
-        if (scopeCatalog && hasKey(scopeCatalog, key)) {
-          return formatIcu(candidate, key, scopeCatalog, params as Record<string, unknown>, this.cfg.onMissingKey, this.pluralResolver ?? undefined);
-        }
-      }
-    }
+  /**
+   * Formats a number, bigint or numeric string for the active language, with the
+   * configured numbering system. `style` is an ICU skeleton (`'::.00 group-off'`)
+   * or `Intl.NumberFormatOptions`. Reads `lang()`, so templates and computeds update.
+   */
+  formatNumber(value: unknown, style?: string | Intl.NumberFormatOptions, options?: FormatOptions): string {
+    return formatNumber(value, this._lang(), style, this.formatDefaults(options));
+  }
 
-    for (const candidate of chain) {
-      const catalog = this.catalogs.get(candidate);
-      if (!catalog || !hasKey(catalog, key)) continue;
-      return formatIcu(candidate, key, catalog, params as Record<string, unknown>, this.cfg.onMissingKey, this.pluralResolver ?? undefined);
-    }
+  /** Formats money. `value` may be a decimal string, which is formatted exactly. */
+  formatMoney(value: unknown, currency: string, style?: Intl.NumberFormatOptions, options?: FormatOptions): string {
+    return formatNumber(value, this._lang(), { style: 'currency', currency, ...style }, this.formatDefaults(options));
+  }
 
-    if (DEV && !this._warnedMissing?.has(key)) {
-      console.warn(
-        `[ngx-runtime-i18n] Missing key "${key}" across fallback chain [${chain.join(
-          ' → '
-        )}]. Provide it in a catalog or customize onMissingKey().`
-      );
-      this._warnedMissing?.add(key);
-    }
+  /**
+   * Formats a `Date` or epoch milliseconds for the active language, in the configured
+   * time zone, calendar and numbering system. `style` is `short|medium|long|full`,
+   * an ICU skeleton (`'::yMMMd'`) or `Intl.DateTimeFormatOptions`.
+   */
+  formatDate(value: unknown, style?: string | Intl.DateTimeFormatOptions, options?: FormatOptions): string {
+    return formatDate(value, this._lang(), style, this.formatDefaults(options));
+  }
 
-    return this.cfg.onMissingKey ? this.cfg.onMissingKey(key) : key;
+  private formatDefaults(options?: FormatOptions): FormatOptions {
+    return {
+      timeZone: this.cfg.timeZone,
+      calendar: this.cfg.calendar,
+      numberingSystem: this.cfg.numberingSystem,
+      ...options,
+    };
   }
 
   /**
@@ -349,6 +400,7 @@ export class I18nService {
         this.pruneCatalogCache(chain);
       }
       this._lang.set(resolved);
+      this.syncDocument();
       if (this.isBrowserPlatform && this.options.storageKey) {
         try {
           localStorage.setItem(this.options.storageKey, resolved);
@@ -370,7 +422,7 @@ export class I18nService {
   async preloadLang(lang: string): Promise<void> {
     const resolved = this.resolveLangOrThrow(lang);
     await this.ensureLocale(resolved);
-    await this.ensureCatalog(resolved, true, new Set(), 'preload');
+    await this.ensureCatalog(resolved, true, 'preload');
   }
 
   async preloadLangs(langs: string[]): Promise<void> {
@@ -382,7 +434,7 @@ export class I18nService {
     const chain = this.getFallbackChain(base);
     for (const candidate of chain) {
       await this.ensureLocale(candidate);
-      await this.ensureCatalog(candidate, false, new Set(), 'preload');
+      await this.ensureCatalog(candidate, false, 'preload');
     }
   }
 
@@ -403,20 +455,22 @@ export class I18nService {
   private async ensureCatalog(
     lang: string,
     includeFallbacks = true,
-    visited = new Set<string>(),
     purpose: FetchPurpose = 'switch'
   ) {
-    if (visited.has(lang)) return;
-    visited.add(lang);
+    // A pseudo-locale has no catalog of its own; its chain starts at defaultLang.
+    const langs = includeFallbacks
+      ? this.getFallbackChain(lang)
+      : this.translator.isPseudo(lang) ? [] : [lang];
+    for (const l of langs) await this.loadCatalog(l, purpose);
+  }
 
-    await this.loadCatalog(lang, purpose);
-
-    if (!includeFallbacks) return;
-
-    const fallbacks = this.getFallbackChain(lang).slice(1);
-    for (const fb of fallbacks) {
-      await this.ensureCatalog(fb, false, visited, purpose);
-    }
+  /** Writes `lang` and `dir` on `<html>`, unless `syncDocumentLang` is false. */
+  private syncDocument(): void {
+    const root = this.document?.documentElement;
+    if (!root || this.options.syncDocumentLang === false) return;
+    const lang = this._lang();
+    root.setAttribute('lang', lang);
+    root.setAttribute('dir', this.translator.dir(lang));
   }
 
   private async loadCatalog(lang: string, purpose: FetchPurpose = 'switch'): Promise<void> {
@@ -450,7 +504,8 @@ export class I18nService {
   }
 
   private resolveLangOrThrow(lang: string): string {
-    const resolved = resolveSupported(this.cfg.supported, lang, true);
+    if (this.translator.isPseudo(lang)) return /^ar/i.test(lang) ? 'ar-XB' : 'en-XA';
+    const resolved = resolveLang(this.cfg.supported, lang, true);
     if (!resolved) throw new Error(`Unsupported lang: ${lang}`);
     return resolved;
   }
@@ -482,7 +537,9 @@ export class I18nService {
           const prefix =
             this.options.cacheKeyPrefix ?? '@ngx-runtime-i18n:catalog:';
           const cacheKey = `${prefix}${lang}`;
-          safeLocalStorageSet(cacheKey, this.catalogs.get(lang) ?? fetched);
+          const catalog = this.catalogs.get(lang) ?? fetched;
+          const version = this.options.catalogVersion;
+          safeLocalStorageSet(cacheKey, version == null ? catalog : { v: version, c: catalog });
         }
       } finally {
         const current = this.catalogFetches.get(lang);
@@ -508,10 +565,15 @@ export class I18nService {
     if (!raw) return false;
     try {
       const parsed = JSON.parse(raw) as Catalog;
-      if (parsed && typeof parsed === 'object') {
-        this.catalogs.set(lang, parsed);
+      const version = this.options.catalogVersion;
+      // With catalogVersion set, entries are stored as { v, c }. Anything else (an older
+      // version, a 3.0 raw catalog) is stale: delete it so it is never served.
+      const catalog = version == null ? parsed : parsed?.['v'] === version ? parsed['c'] : null;
+      if (catalog && typeof catalog === 'object') {
+        this.catalogs.set(lang, catalog as Catalog);
         return true;
       }
+      if (version != null) safeLocalStorageRemove(cacheKey);
     } catch {
       return false;
     }
@@ -519,21 +581,7 @@ export class I18nService {
   }
 
   private getFallbackChain(lang: string): string[] {
-    const chain: string[] = [];
-    const seen = new Set<string>();
-    const push = (candidate: string | null) => {
-      if (!candidate) return;
-      const resolved = resolveSupported(this.cfg.supported, candidate, true);
-      if (!resolved || seen.has(resolved)) return;
-      seen.add(resolved);
-      chain.push(resolved);
-    };
-    push(lang);
-    for (const fallback of this.cfg.fallbacks ?? []) {
-      push(fallback);
-    }
-    push(this.cfg.defaultLang);
-    return chain;
+    return this.translator.fallbackChain(lang);
   }
 
   private pruneCatalogCache(keep: Set<string>) {
@@ -582,30 +630,20 @@ function hasKey(obj: unknown, path: string): boolean {
   return true;
 }
 
-/** Resolve to a supported language: exact tag, or base fallback when allowed. */
-function resolveSupported(
-  supported: string[],
-  candidate: string,
-  allowBaseFallback: boolean
-): string | null {
-  if (!candidate) return null;
-  const lc = candidate.toLowerCase();
-  // exact match (case-insensitive)
-  const exact = supported.find((s) => s.toLowerCase() === lc);
-  if (exact) return exact;
-  if (!allowBaseFallback) return null;
-  // base match: en-GB -> en
-  const base = lc.split('-')[0];
-  const baseHit = supported.find((s) => s.toLowerCase() === base);
-  return baseHit ?? null;
-}
-
 function safeLocalStorageGet(key: string): string | null {
   try {
     const v = localStorage.getItem(key);
     return v || null;
   } catch {
     return null;
+  }
+}
+
+function safeLocalStorageRemove(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // ignore
   }
 }
 
