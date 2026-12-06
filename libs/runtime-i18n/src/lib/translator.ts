@@ -84,10 +84,10 @@ export interface Translator {
   isPseudo(lang: string): boolean;
 }
 
-const PSEUDO: Record<string, 'en-XA' | 'ar-XB'> = {
-  'en-xa': 'en-XA',
-  'ar-xb': 'ar-XB',
-};
+const PSEUDO = new Map<string, 'en-XA' | 'ar-XB'>([
+  ['en-xa', 'en-XA'],
+  ['ar-xb', 'ar-XB'],
+]);
 
 /**
  * Creates a framework-free translator. `I18nService` in `@ngx-runtime-i18n/angular`
@@ -108,7 +108,7 @@ export function createTranslator(config: TranslatorConfig): Translator {
 
   const pseudo = (lang: string) =>
     config.pseudoLocales
-      ? PSEUDO[lang.toLowerCase().replace(/_/g, '-')]
+      ? PSEUDO.get(lang.toLowerCase().replace(/_/g, '-'))
       : undefined;
 
   const fallbackChain = (lang: string): string[] => {

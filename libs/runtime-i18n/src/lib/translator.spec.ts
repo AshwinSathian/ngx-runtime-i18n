@@ -205,3 +205,15 @@ describe('mergeCatalogs (G10)', () => {
     },
   );
 });
+
+describe('review regressions (translator)', () => {
+  it('does not treat Object.prototype names as pseudo-locales', () => {
+    const t = createTranslator({
+      catalogs: {},
+      defaultLang: 'en',
+      pseudoLocales: true,
+    });
+    expect(t.isPseudo('constructor')).toBe(false);
+    expect(t.isPseudo('__proto__')).toBe(false);
+  });
+});

@@ -143,7 +143,8 @@ function pick(
   lang: string,
 ): string | undefined {
   if (v == null || typeof v === 'string') return v;
-  return v[lang] ?? v[lang.split(/[-_]/)[0]];
+  // Own properties only: a request-derived lang like 'constructor' must not read Object.prototype.
+  return (own(v, lang) ?? own(v, lang.split(/[-_]/)[0])) as string | undefined;
 }
 
 interface ResolvedOptions {
@@ -308,8 +309,12 @@ function toNumeric(
   value: unknown,
   scale: number,
 ): number | string | bigint | null {
-  if (typeof value === 'bigint')
-    return scale === 1 ? value : Number(value) * scale;
+  if (typeof value === 'bigint') {
+    if (scale === 1) return value;
+    // Same exponent trick as strings below, so minor units stay exact.
+    const k = Math.log10(scale);
+    return Number.isInteger(k) ? `${value}e${k}` : Number(value) * scale;
+  }
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) return null;
     const n = value * scale;
@@ -532,7 +537,8 @@ function cachedFormat<F extends Formatter>(
   opts: object,
   create: () => F,
 ): F | null {
-  const key = `${kind}|${lang}|${JSON.stringify(opts)}`;
+  // JSON turns NaN and ±Infinity into null; tag them so they can't share a key with null.
+  const key = `${kind}|${lang}|${JSON.stringify(opts, (_k, v) => (typeof v === 'number' && !Number.isFinite(v) ? `#${v}` : v))}`;
   if (!formatters.has(key)) {
     let f: F | null = null;
     try {
@@ -583,7 +589,12 @@ export function getDirection(
   overrides?: Record<string, 'ltr' | 'rtl'>,
 ): 'ltr' | 'rtl' {
   const base = lang.toLowerCase().split(/[-_]/)[0];
-  const o = overrides?.[lang] ?? overrides?.[base];
+  const o = overrides
+    ? ((own(overrides, lang) ?? own(overrides, base)) as
+        | 'ltr'
+        | 'rtl'
+        | undefined)
+    : undefined;
   if (o) return o;
   try {
     const loc = new Intl.Locale(normalizeLang(lang)) as Intl.Locale & {

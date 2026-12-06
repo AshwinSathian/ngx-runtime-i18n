@@ -293,3 +293,59 @@ describe('catalogVersion (G11)', () => {
     expect(second.svc.t('hello', { name: 'x' })).toBe('CACHED x');
   });
 });
+
+describe('review regressions (service)', () => {
+  const at = new Date(Date.UTC(2026, 2, 1, 4, 30));
+  const ws = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
+
+  it('keeps the config zone and active language when a per-call option is explicitly undefined', async () => {
+    const { svc } = await setup({ config: { timeZone: 'Asia/Dubai' } });
+    expect(ws(svc.formatDate(at, '::Hm', { timeZone: undefined }))).toBe(
+      '08:30',
+    );
+    await svc.setLang('ar');
+    expect(svc.t('hello', { name: 'x' }, { lang: undefined })).toBe('مرحبا x');
+  });
+
+  it('lets a switch back to the current language win over one still in flight', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const { svc } = await setup({
+      config: {
+        fetchCatalog: async (lang: string) => {
+          if (lang === 'ar') await gate;
+          return catalogs[lang];
+        },
+      },
+    });
+    const toArabic = svc.setLang('ar');
+    await svc.setLang('en');
+    release();
+    await toArabic;
+    expect(svc.lang()).toBe('en');
+    expect(svc.switching()).toBe(false);
+  });
+
+  it('does not write <html> from setLang() before the app is first stable', async () => {
+    const isStable = new BehaviorSubject(false);
+    const { svc } = await setup({ isStable });
+    await svc.setLang('ar');
+    expect(html().getAttribute('lang')).toBe('xx');
+    isStable.next(true);
+    await tick();
+    // Startup then writes whatever language it settled on.
+    expect(html().getAttribute('lang')).toBe(svc.lang());
+  });
+
+  it('drops a versioned entry once catalogVersion is removed, instead of serving it as a catalog', async () => {
+    localStorage.setItem(
+      'acme:ar',
+      JSON.stringify({ v: '2', c: { hello: 'OLD {name}' } }),
+    );
+    const { svc } = await setup({
+      options: { cacheMode: 'storage', cacheKeyPrefix: 'acme:' },
+    });
+    await svc.setLang('ar');
+    expect(svc.t('hello', { name: 'x' })).toBe('مرحبا x');
+  });
+});

@@ -97,6 +97,9 @@ export class I18nService {
   // (or the switching/activeSwitchLang signals) with its own late result.
   private switchGeneration = 0;
 
+  /** True once startup has run on the first stable (it must run once). */
+  private started = false;
+
   /** Named scope catalogs: scope name → (lang → Catalog) */
   private scopeCatalogs = new Map<string, Map<string, Catalog>>();
 
@@ -177,10 +180,9 @@ export class I18nService {
     // unsubscribe, and the language change it makes can itself make the app unstable
     // and stable again (it does during an SSR render). A second run would find the
     // TransferState snapshot already removed and reset the language to defaultLang.
-    let started = false;
     const sub = this.appRef.isStable.subscribe(async (stable) => {
-      if (!stable || started) return;
-      started = true;
+      if (!stable || this.started) return;
+      this.started = true;
 
       let initial = this.cfg.defaultLang;
 
@@ -278,8 +280,8 @@ export class I18nService {
       .reverse()
       .map(([name, catalogs]) => ({ name, catalogs }));
     return this.translator.t(key, params, {
-      lang: this._lang(),
       ...options,
+      lang: options?.lang ?? this._lang(),
       scopes,
     });
   }
@@ -331,11 +333,12 @@ export class I18nService {
   }
 
   private formatDefaults(options?: FormatOptions): FormatOptions {
+    // Per field, so an explicit `undefined` (an unset per-row zone) keeps the config value.
     return {
-      timeZone: this.cfg.timeZone,
-      calendar: this.cfg.calendar,
-      numberingSystem: this.cfg.numberingSystem,
-      ...options,
+      timeZone: options?.timeZone ?? this.cfg.timeZone,
+      calendar: options?.calendar ?? this.cfg.calendar,
+      numberingSystem: options?.numberingSystem ?? this.cfg.numberingSystem,
+      isolateParams: options?.isolateParams,
     };
   }
 
@@ -427,7 +430,13 @@ export class I18nService {
    * Persists to localStorage when enabled.
    */
   async setLang(lang: string): Promise<void> {
-    if (lang === this._lang()) return;
+    if (lang === this._lang()) {
+      // Supersede any switch still in flight, so the last request wins.
+      ++this.switchGeneration;
+      this._switching.set(false);
+      this._activeSwitchLang.set(null);
+      return;
+    }
     const resolved = this.resolveLangOrThrow(lang);
     const chain = new Set(this.getFallbackChain(resolved));
     const myGeneration = ++this.switchGeneration;
@@ -518,6 +527,8 @@ export class I18nService {
   private syncDocument(): void {
     const root = this.document?.documentElement;
     if (!root || this.options.syncDocumentLang === false) return;
+    // In the browser, never before the first stable (startup syncs then).
+    if (this.isBrowserPlatform && !this.started) return;
     const lang = this._lang();
     root.setAttribute('lang', lang);
     root.setAttribute('dir', this.translator.dir(lang));
@@ -627,7 +638,9 @@ export class I18nService {
       // version, a 3.0 raw catalog) is stale: delete it so it is never served.
       const catalog =
         version == null
-          ? parsed
+          ? isEnvelope(parsed)
+            ? null // stored by a build that set catalogVersion; not a catalog
+            : parsed
           : parsed?.['v'] === version
             ? parsed['c']
             : null;
@@ -635,7 +648,7 @@ export class I18nService {
         this.catalogs.set(lang, catalog as Catalog);
         return true;
       }
-      if (version != null) safeLocalStorageRemove(cacheKey);
+      safeLocalStorageRemove(cacheKey);
     } catch {
       return false;
     }
@@ -699,6 +712,13 @@ function safeLocalStorageGet(key: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** `{ v, c }` as written when `catalogVersion` is set. */
+function isEnvelope(x: unknown): boolean {
+  if (!x || typeof x !== 'object') return false;
+  const keys = Object.keys(x);
+  return keys.length === 2 && keys.includes('v') && keys.includes('c');
 }
 
 function safeLocalStorageRemove(key: string): void {

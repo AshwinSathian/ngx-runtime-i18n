@@ -509,3 +509,35 @@ describe('direction and language helpers', () => {
     expect(resolveLang(['en'], 'en-GB', false)).toBeNull();
   });
 });
+
+describe('review regressions', () => {
+  it('reads per-language options and direction overrides as own properties only', () => {
+    expect(
+      formatMessage(
+        'constructor',
+        '{n, number}',
+        { n: 1 },
+        { numberingSystem: { ar: 'arab' } },
+      ),
+    ).toBe('1');
+    expect(getDirection('constructor', { ar: 'rtl' })).toBe('ltr');
+    expect(getDirection('__proto__', { ar: 'rtl' })).toBe('ltr');
+  });
+
+  it('keeps a scaled bigint exact', () => {
+    expect(formatNumber(BigInt('9007199254740993'), 'en', '::scale/100')).toBe(
+      '900,719,925,474,099,300',
+    );
+  });
+
+  it('does not let a non-finite option share a cache entry with null', () => {
+    expect(
+      formatNumber(1234.5678, 'en', { maximumFractionDigits: Infinity }),
+    ).toBe('1234.5678');
+    expect(
+      formatNumber(1234.5678, 'en', {
+        maximumFractionDigits: null as unknown as number,
+      }),
+    ).toBe('1,235');
+  });
+});
