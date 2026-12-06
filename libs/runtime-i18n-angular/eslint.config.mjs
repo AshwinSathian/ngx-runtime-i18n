@@ -15,6 +15,8 @@ export default [
             '@angular/core',
             '@angular/platform-browser',
             '@ngx-runtime-i18n/core',
+            // Optional peer, imported only by the @ngx-runtime-i18n/angular/cdk entry point.
+            '@angular/cdk',
           ],
         },
       ],
