@@ -7,5 +7,15 @@
   },
   "legacy": {
     "title": "Docs live in English when untranslated"
+  },
+  "payroll": {
+    "title": "Payslip",
+    "employee": "Employee {name} ({code}), IBAN {iban}",
+    "punch": "Clocked in at {at, time, short}",
+    "date": "{d, date, long}",
+    "deduction": "Deduction: {amount, number, ::currency/AED sign-accounting unit-width-iso-code .00}",
+    "leave": "{n, plural, =0 {No leave days} one {# leave day} other {# leave days}}",
+    "start": "Start",
+    "end": "End"
   }
 }

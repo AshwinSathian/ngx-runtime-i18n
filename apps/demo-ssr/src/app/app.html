@@ -5,14 +5,14 @@
     <nav class="lang-switch">
       <span>Language:</span>
       @for (l of langs; track l) {
-        <button
-          type="button"
-          class="chip"
-          [class.active]="isActive(l)()"
-          (click)="switchLang(l)"
-          >
-          {{ l }}
-        </button>
+      <button
+        type="button"
+        class="chip"
+        [class.active]="isActive(l)()"
+        (click)="switchLang(l)"
+      >
+        {{ l }}
+      </button>
       }
     </nav>
   </header>
@@ -32,6 +32,10 @@
         <button type="button" class="btn" (click)="inc()">＋</button>
         <button type="button" class="btn ghost" (click)="reset()">reset</button>
       </div>
+    </section>
+
+    <section class="card">
+      <app-payroll />
     </section>
 
     <section class="card diagnostics">

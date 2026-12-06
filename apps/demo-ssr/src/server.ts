@@ -16,9 +16,10 @@ const serverDistFolder = dirname(fileURLToPath(import.meta.url));
 const browserDistFolder = resolve(serverDistFolder, '../browser');
 // Built server: catalogs are copied to dist/browser/i18n. Under `nx serve` there's no
 // dist, so fall back to the source copy (the dev server runs from the workspace root).
-const i18nDir = [join(browserDistFolder, 'i18n'), resolve('apps/demo-ssr/public/i18n')].find((d) =>
-  existsSync(d)
-) ?? join(browserDistFolder, 'i18n');
+const i18nDir =
+  [join(browserDistFolder, 'i18n'), resolve('apps/demo-ssr/public/i18n')].find(
+    (d) => existsSync(d),
+  ) ?? join(browserDistFolder, 'i18n');
 
 const app = express();
 // Angular 22's AngularNodeAppEngine validates the Host/X-Forwarded-Host
@@ -32,8 +33,8 @@ const angularApp = new AngularNodeAppEngine({
 
 function pickLang(
   req: Request,
-  supported = ['en', 'hi', 'de'],
-  fallback = 'en'
+  supported = ['en', 'hi', 'de', 'ar'],
+  fallback = 'en',
 ): string {
   // 1) URL ?lang=xx
   const url = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
@@ -69,7 +70,7 @@ function readCatalogSafe(lang: string): Catalog | undefined {
 }
 
 function buildSnapshot(req: Request): RuntimeI18nSsrSnapshot {
-  const supported = ['en', 'hi', 'de'];
+  const supported = ['en', 'hi', 'de', 'ar'];
   const fallbacks = ['de'];
   const lang = pickLang(req, supported, 'en');
 
@@ -101,7 +102,7 @@ app.use(
     maxAge: '1y',
     index: false,
     redirect: false,
-  })
+  }),
 );
 
 /**
@@ -119,7 +120,7 @@ app.use((req, res, next) => {
     // REQUEST_CONTEXT; app.config.server.ts reads the snapshot back from there.
     .handle(req, snapshot)
     .then((response) =>
-      response ? writeResponseToNodeResponse(response, res) : next()
+      response ? writeResponseToNodeResponse(response, res) : next(),
     )
     .catch(next);
 });

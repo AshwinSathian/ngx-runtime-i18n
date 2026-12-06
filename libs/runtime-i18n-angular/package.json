@@ -1,16 +1,22 @@
 {
   "name": "@ngx-runtime-i18n/angular",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Angular bindings for @ngx-runtime-i18n (signals-first, SSR-safe)",
   "type": "module",
   "sideEffects": false,
   "peerDependencies": {
     "@angular/common": ">=16 <23",
     "@angular/core": ">=16 <23",
-    "@angular/platform-browser": ">=16 <23"
+    "@angular/platform-browser": ">=16 <23",
+    "@angular/cdk": ">=16 <23"
+  },
+  "peerDependenciesMeta": {
+    "@angular/cdk": {
+      "optional": true
+    }
   },
   "dependencies": {
-    "@ngx-runtime-i18n/core": "^3.0.0"
+    "@ngx-runtime-i18n/core": "^3.1.0"
   },
   "keywords": [
     "angular",
@@ -31,6 +37,9 @@
     },
     "./testing": {
       "import": "./fesm2022/ngx-runtime-i18n-angular-testing.mjs"
+    },
+    "./cdk": {
+      "import": "./fesm2022/ngx-runtime-i18n-angular-cdk.mjs"
     }
   },
   "publishConfig": {

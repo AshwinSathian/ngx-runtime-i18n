@@ -1,0 +1,18 @@
+{
+  "hello": {
+    "user": "مرحبًا، {name}!"
+  },
+  "cart": {
+    "items": "{count, plural, =0 {لا توجد عناصر بعد} one {عنصر واحد} two {عنصران} few {# عناصر} many {# عنصرًا} other {# عنصر}}"
+  },
+  "payroll": {
+    "title": "كشف الراتب",
+    "employee": "الموظف {name} ({code})، رقم الآيبان {iban}",
+    "punch": "سُجّل الحضور الساعة {at, time, short}",
+    "date": "{d, date, long}",
+    "deduction": "الخصم: {amount, number, ::currency/AED sign-accounting unit-width-iso-code .00}",
+    "leave": "{n, plural, zero {لا أيام إجازة} one {يوم إجازة واحد} two {يوما إجازة} few {# أيام إجازة} many {# يومًا من الإجازة} other {# يوم إجازة}}",
+    "start": "البداية",
+    "end": "النهاية"
+  }
+}

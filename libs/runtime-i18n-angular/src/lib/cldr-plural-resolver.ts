@@ -1,29 +1,16 @@
-import { getLocalePluralCase, Plural } from '@angular/common';
-import type { PluralCategory, PluralResolver } from '@ngx-runtime-i18n/core';
-
-const CLDR_MAP: Record<number, PluralCategory> = {
-  [Plural.Zero]: 'zero',
-  [Plural.One]: 'one',
-  [Plural.Two]: 'two',
-  [Plural.Few]: 'few',
-  [Plural.Many]: 'many',
-  [Plural.Other]: 'other',
-};
+import {
+  intlPluralResolver,
+  type PluralResolver,
+} from '@ngx-runtime-i18n/core';
 
 /**
- * Builds the CLDR-backed {@link PluralResolver} installed by
- * `provideRuntimeI18n()`. Shared with `provideRuntimeI18nTesting()` so both
- * providers resolve `plural`/`selectordinal` categories identically instead
- * of the testing harness silently falling back to a plain one/other rule.
+ * The {@link PluralResolver} `provideRuntimeI18n()` installs: core's `Intl.PluralRules`
+ * resolver, cardinal for `plural` and ordinal for `selectordinal`. Before 3.1 this used
+ * Angular's `getLocalePluralCase`, which needed locale data loaded for every language and
+ * applied cardinal rules to `selectordinal`. Shared with `provideRuntimeI18nTesting()`
+ * so tests and production resolve plurals identically.
  * @internal
  */
 export function createCldrPluralResolver(): PluralResolver {
-  return (count: number, locale: string): PluralCategory => {
-    try {
-      const plural = getLocalePluralCase(locale)(count);
-      return CLDR_MAP[plural] ?? 'other';
-    } catch {
-      return count === 1 ? 'one' : 'other';
-    }
-  };
+  return intlPluralResolver;
 }

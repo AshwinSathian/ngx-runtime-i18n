@@ -1,5 +1,5 @@
 ---
-title: "@ngx-runtime-i18n/core"
+title: '@ngx-runtime-i18n/core'
 description: The framework-agnostic ICU-lite formatter and shared types the Angular wrapper builds on.
 eyebrow: Packages
 order: 1
@@ -12,7 +12,7 @@ section: Packages
 npm i @ngx-runtime-i18n/core
 ```
 
-`@ngx-runtime-i18n/core` has no dependencies and no Angular requirement — use it directly in any TypeScript project, or pull it in transitively via `@ngx-runtime-i18n/angular`.
+`@ngx-runtime-i18n/core` has no dependencies and no Angular requirement. Use it directly in any TypeScript project, including a Node server, or get it through `@ngx-runtime-i18n/angular`.
 
 ## Quick start
 
@@ -30,15 +30,51 @@ formatIcu('en', 'cart.items', catalog, { count: 2 }); // "2 items"
 
 `key` supports dotted paths into the catalog (`hello.user`), and `formatIcu` is pure — it reads the catalog and params you pass and returns a string, with no side effects.
 
-## `formatIcu(lang, key, catalog, params?, onMissingKey?)`
+## `formatIcu(lang, key, catalog, params?, onMissingKey?, pluralResolver?, options?)`
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `lang` | `string` | Current language. Used for plural rule selection. |
-| `key` | `string` | Dotted path into the catalog, e.g. `hello.user`. |
-| `catalog` | `Catalog` | A nested object of strings and objects. |
-| `params?` | `Record<string, unknown>` | Interpolation values for `{param}` tokens. |
-| `onMissingKey?` | `(key: string) => string` | Transform applied to a missing key. Defaults to returning the key unchanged. |
+| Parameter         | Type                                | Description                                                       |
+| ----------------- | ----------------------------------- | ----------------------------------------------------------------- |
+| `lang`            | `string`                            | Current language. Used for plural rule selection.                 |
+| `key`             | `string`                            | Dotted path into the catalog, e.g. `hello.user`.                  |
+| `catalog`         | `Catalog`                           | A nested object of strings and objects.                           |
+| `params?`         | `Record<string, unknown>`           | Interpolation values for `{param}` tokens.                        |
+| `onMissingKey?`   | `(key, { lang, params }) => string` | Value for a missing key. Defaults to returning the key unchanged. |
+| `pluralResolver?` | `PluralResolver`                    | Defaults to `Intl.PluralRules`.                                   |
+| `options?`        | `FormatOptions`                     | `timeZone`, `calendar`, `numberingSystem`, `isolateParams`.       |
+
+## `createTranslator(config)`
+
+The lookup the Angular service uses, without Angular. Use it on a server (NestJS emails, payslip PDFs) with the same catalogs as the UI, so both render the same text.
+
+```ts
+import { createTranslator } from '@ngx-runtime-i18n/core';
+
+const i18n = createTranslator({
+  catalogs: { en, ar },
+  defaultLang: 'en',
+  supported: ['en', 'ar'],
+  timeZone: 'Asia/Dubai',
+  numberingSystem: { ar: 'latn' },
+});
+
+i18n.t('payslip.net', { amount: '12500.00' }, 'ar');
+i18n.t('payslip.net', { amount: '12500.00' }, { lang: 'ar', isolateParams: true });
+i18n.dir('ar'); // 'rtl'
+```
+
+`t(key, params?, langOrOptions?)` tries the requested language, then `fallbacks`, then `defaultLang`. Options can override `timeZone`, `calendar`, `numberingSystem` and `isolateParams` per call. `catalogs` may be a plain object or a `Map`, which is read live.
+
+## Other helpers
+
+| Export                                            | Use                                                                                                       |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `formatMessage(lang, message, params?, options?)` | Format an ICU string that isn't in a catalog.                                                             |
+| `formatNumber(value, lang, style?, defaults?)`    | `style` is a skeleton (`'::currency/AED .00'`) or `Intl.NumberFormatOptions`. Numeric strings stay exact. |
+| `formatDate(value, lang, style?, defaults?)`      | `style` is `short`…`full`, a skeleton (`'::yMMMd'`) or `Intl.DateTimeFormatOptions`.                      |
+| `mergeCatalogs(base, ...overlays)`                | Deep merge, later wins, inputs untouched. Throws on `__proto__`, `constructor` and `prototype` keys.      |
+| `getDirection(lang, overrides?)`                  | `'rtl'` or `'ltr'`, from `Intl.Locale` text info with a fallback list.                                    |
+| `resolveLang(supported, candidate)`               | `ar-AE` → `ar` when only `ar` is supported; `null` when nothing matches.                                  |
+| `intlPluralResolver`                              | The default plural resolver (`Intl.PluralRules`).                                                         |
 
 ## Types
 
