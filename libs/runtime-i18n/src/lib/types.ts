@@ -46,10 +46,71 @@ export interface RuntimeI18nConfig {
 
   /**
    * Missing key handler. When omitted, the key itself is returned (useful in dev).
-   * Use to log or to inject a visible marker.
+   * Use to log or to inject a visible marker. The second argument says where the
+   * key was missing (`{ lang, scope, params }`); one-argument handlers still work.
+   * Never throw from here: it runs during rendering.
    */
-  onMissingKey?: (key: string) => string;
+  onMissingKey?: MissingKeyHandler;
+
+  /**
+   * IANA time zone for `date`/`time` arguments, e.g. `'Asia/Dubai'`. Without it, dates
+   * render in the runtime's own zone (the browser's, or the server's `TZ`).
+   */
+  timeZone?: string;
+
+  /**
+   * Calendar for `date` arguments (`'gregory'`, `'islamic-umalqura'`), or one per
+   * language (`{ ar: 'islamic-umalqura' }`). A `-u-ca-` extension in the language tag works too.
+   */
+  calendar?: string | Record<string, string>;
+
+  /**
+   * Digits for numbers and dates (`'latn'`, `'arab'`), or one per language
+   * (`{ ar: 'arab' }`). ICU data differs between runtimes (Node 24 formats `ar` with
+   * Latin digits, older browsers with Arabic-Indic), so set this when it matters.
+   */
+  numberingSystem?: string | Record<string, string>;
+
+  /**
+   * Wrap every interpolated value in U+2068/U+2069 (first strong isolate) so a Latin
+   * name, an employee code or a negative amount keeps its order inside RTL text, and
+   * the other way round. Plural `#` is never wrapped. Default `false`: some PDF
+   * renderers draw these invisible characters as boxes.
+   */
+  isolateParams?: boolean;
+
+  /** Text direction per language (exact tag or base), overriding `Intl.Locale` text info. */
+  directions?: Record<string, 'ltr' | 'rtl'>;
 }
+
+/**
+ * Formatting defaults that a config sets and a single call can override.
+ * @publicApi
+ */
+export interface FormatOptions {
+  /** See {@link RuntimeI18nConfig.timeZone}. */
+  timeZone?: string;
+  /** See {@link RuntimeI18nConfig.calendar}. */
+  calendar?: string | Record<string, string>;
+  /** See {@link RuntimeI18nConfig.numberingSystem}. */
+  numberingSystem?: string | Record<string, string>;
+  /** See {@link RuntimeI18nConfig.isolateParams}. */
+  isolateParams?: boolean;
+}
+
+/**
+ * Where a key was missing. `lang` is the language asked for; `scope` is the most
+ * recently loaded route scope, if any.
+ * @publicApi
+ */
+export interface MissingKeyContext {
+  lang: string;
+  scope?: string;
+  params?: Record<string, unknown>;
+}
+
+/** @publicApi */
+export type MissingKeyHandler = (key: string, context: MissingKeyContext) => string;
 
 /**
  * Module-augmentation hook for typed translation keys.
@@ -133,7 +194,8 @@ type ArgKeyword<S extends string> = TrimRight<S extends `${infer Keyword},${stri
 
 /** Param type for an ICU argument keyword; `unknown` means "not a known keyword". @internal */
 type ArgType<Keyword extends string> =
-  Keyword extends 'plural' | 'selectordinal' | 'number' ? number
+  Keyword extends 'plural' | 'selectordinal' ? number
+  : Keyword extends 'number' ? number | string
   : Keyword extends 'select' ? string | number
   : Keyword extends 'date' | 'time' ? Date | number
   : unknown;
@@ -141,7 +203,8 @@ type ArgType<Keyword extends string> =
 /**
  * Extracts interpolation param names from an ICU message string literal.
  * Works for simple {name} tokens, ICU keyword blocks {count, plural, ...}, and
- * {n, number} / {d, date} / {d, time} arguments (typed `number` / `Date | number`),
+ * {n, number} / {d, date} / {d, time} arguments (typed `number | string` / `Date | number`;
+ * a numeric string such as a money amount is formatted exactly),
  * balancing nested braces inside plural/select clause bodies (e.g. `{# items}`)
  * instead of stopping at the first `}`, and tolerating arbitrary whitespace
  * after the comma the same way the runtime scanner's `\s*` does.
@@ -191,9 +254,13 @@ export type TranslationParams<K extends TranslationKey> =
 export type PluralCategory = 'zero' | 'one' | 'two' | 'few' | 'many' | 'other';
 
 /**
- * Resolves the CLDR plural category for a count in a given locale.
- * Provide via Angular's getLocalePluralCase() or a custom implementation.
- * Falls back to English-biased one/other logic when not provided.
+ * Resolves the CLDR plural category for a count in a given locale. `type` is
+ * `'ordinal'` for `selectordinal` and `'cardinal'` for `plural`.
+ * Defaults to `intlPluralResolver` (`Intl.PluralRules`).
  * @publicApi
  */
-export type PluralResolver = (count: number, locale: string) => PluralCategory;
+export type PluralResolver = (
+  count: number,
+  locale: string,
+  type?: 'cardinal' | 'ordinal'
+) => PluralCategory;
