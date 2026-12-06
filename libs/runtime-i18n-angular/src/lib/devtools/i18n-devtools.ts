@@ -29,10 +29,11 @@ export class I18nDevtools {
     const original = this.service.t.bind(this.service);
     (this.service as unknown as Record<string, unknown>)['t'] = <K extends string>(
       key: K,
-      params?: Record<string, unknown>
+      ...args: unknown[]
     ): string => {
       this.callCount++;
-      const result = original(key, params as never);
+      // Forward every argument: t() takes per-call options after the params.
+      const result = (original as (k: string, ...a: unknown[]) => string)(key, ...args);
       if (result === key) {
         this.missingKeys.push(key);
         this.emit({ type: 'ngx-i18n:missing', payload: { key, lang: this.service.lang() } });
