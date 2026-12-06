@@ -4,8 +4,7 @@ import { PackageCardComponent } from '../../shared/package-card/package-card.com
 // Descriptions sourced verbatim from root README.md's "Packages" table.
 // Publish status is checked against the npm registry (`npm view
 // @ngx-runtime-i18n/<pkg> version`), not README prose. All six are
-// published; core/angular/material/schematics/cli share a version and
-// primeng has its own (see CHANGELOG.md).
+// published. A package's version moves only when it changes (see CHANGELOG.md).
 interface PackageEntry {
   readonly name: string;
   readonly description: string;
@@ -18,7 +17,7 @@ const PACKAGES: readonly PackageEntry[] = [
   {
     name: '@ngx-runtime-i18n/core',
     description:
-      'Framework-agnostic primitives: the ICU-lite formatter and shared types.',
+      'Framework-agnostic ICU-lite formatter, and createTranslator() for rendering on a server.',
     status: 'published',
     npmUrl: 'https://www.npmjs.com/package/@ngx-runtime-i18n/core',
     docsHref: '/docs/packages/core',
@@ -26,7 +25,7 @@ const PACKAGES: readonly PackageEntry[] = [
   {
     name: '@ngx-runtime-i18n/angular',
     description:
-      'The Angular wrapper: signals, an SSR-safe service, and pipes.',
+      'The Angular wrapper: signals, an SSR-safe service, pipes, and a CDK Directionality.',
     status: 'published',
     npmUrl: 'https://www.npmjs.com/package/@ngx-runtime-i18n/angular',
     docsHref: '/docs/packages/angular',

@@ -67,7 +67,7 @@ export const FAQS: readonly Faq[] = [
   {
     question: 'Are all six packages published on npm?',
     answer:
-      'Yes, all six are on npm. @ngx-runtime-i18n/core, /angular, /material, /schematics and /cli are released together and share a version number (3.0.0 as of October 2026). @ngx-runtime-i18n/primeng has its own version line (3.0.1). The changelog lists what changed in each release.',
+      'Yes, all six are on npm. A package gets a new version only when it changes: as of December 2026, core and angular are at 3.1.0, material, schematics and cli at 3.0.0, and primeng at 3.0.1. Every 3.x adapter accepts any 3.x core and angular. The changelog lists what changed in each release.',
     link: { path: '/changelog', label: 'See the release history' },
   },
   {
