@@ -106,7 +106,7 @@
     "eslint-plugin-playwright": "^2.12.2",
     "jest": "^30.0.0",
     "jest-environment-jsdom": "^30.0.0",
-    "jest-preset-angular": "~17.0.0",
+    "jest-preset-angular": "~17.0.3",
     "jest-util": "^30.0.0",
     "jsonc-eslint-parser": "^3.3.2",
     "ng-packagr": "^22.1.1",
