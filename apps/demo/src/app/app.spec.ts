@@ -22,7 +22,8 @@ describe('App', () => {
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('h1')?.textContent).toContain(
-      'Hello, Ashwin!'
+      // The demo sets isolateParams: true, so the name is wrapped in U+2068/U+2069.
+      'Hello, \u2068Ashwin\u2069!',
     );
   });
 });
