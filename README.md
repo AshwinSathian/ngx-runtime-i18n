@@ -22,6 +22,12 @@ The marketing/docs site for this package family lives at [`apps/site`](apps/site
 - Catalog caching modes: `none`, `memory`, or `storage` (localStorage revalidation)
 - DX helpers: `lang()` signal plus `getCurrentLang()`, `getLoadedLangs()`, and `hasKey()`
 - Hydration-safe: no DOM mutations before Angular stability
+- Right-to-left support: `<html lang dir>` kept in sync (server-rendered too), a `dir()` signal, and a CDK `Directionality` that follows the language (`@ngx-runtime-i18n/angular/cdk`)
+- Payroll-grade formatting: money as exact decimal strings, ICU number and date skeletons, accounting negatives, `timeZone`, Hijri and other calendars, Latin or Arabic-Indic digits
+- Plurals from `Intl.PluralRules`, so all six Arabic forms work with no locale data to load
+- `createTranslator()` in core: the same lookup and formatting on a Node server (emails, PDFs) as in the UI
+- `i18nNumber`, `i18nMoney` and `i18nDate` pipes that follow a runtime language switch
+- Tenant overlays (`mergeCatalogs`), versioned storage caching, missing-key reports with context, and `en-XA`/`ar-XB` pseudo-locales for QA
 
 ---
 
@@ -67,7 +73,7 @@ export const appConfig: ApplicationConfig = {
           cacheKeyPrefix: '@ngx-runtime-i18n:catalog:',
           preferNavigatorBase: true,
         },
-      }
+      },
     ),
   ],
 };
@@ -167,14 +173,14 @@ Catalog JSON lives under `apps/demo*/public/i18n/<lang>.json`.
 
 ## Packages
 
-| Package                                                                  | Description                                                                        | npm                                                                    |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| [`@ngx-runtime-i18n/core`](libs/runtime-i18n/README.md)                  | Framework-agnostic primitives (ICU-lite formatter, shared types).                  | [Published](https://www.npmjs.com/package/@ngx-runtime-i18n/core)      |
-| [`@ngx-runtime-i18n/angular`](libs/runtime-i18n-angular/README.md)       | Angular wrapper (signals, SSR-safe service, pipes).                                | [Published](https://www.npmjs.com/package/@ngx-runtime-i18n/angular)   |
-| [`@ngx-runtime-i18n/primeng`](libs/runtime-i18n-primeng/README.md)       | Optional PrimeNG adapter that mirrors runtime language changes.                    | [Published](https://www.npmjs.com/package/@ngx-runtime-i18n/primeng)   |
+| Package                                                                  | Description                                                                        | npm                                                                     |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [`@ngx-runtime-i18n/core`](libs/runtime-i18n/README.md)                  | Framework-agnostic primitives (ICU-lite formatter, shared types).                  | [Published](https://www.npmjs.com/package/@ngx-runtime-i18n/core)       |
+| [`@ngx-runtime-i18n/angular`](libs/runtime-i18n-angular/README.md)       | Angular wrapper (signals, SSR-safe service, pipes).                                | [Published](https://www.npmjs.com/package/@ngx-runtime-i18n/angular)    |
+| [`@ngx-runtime-i18n/primeng`](libs/runtime-i18n-primeng/README.md)       | Optional PrimeNG adapter that mirrors runtime language changes.                    | [Published](https://www.npmjs.com/package/@ngx-runtime-i18n/primeng)    |
 | [`@ngx-runtime-i18n/material`](libs/runtime-i18n-material/README.md)     | Optional Angular Material adapter (paginator, sort, stepper, datepicker labels).   | [Published](https://www.npmjs.com/package/@ngx-runtime-i18n/material)   |
 | [`@ngx-runtime-i18n/schematics`](libs/runtime-i18n-schematics/README.md) | `ng add` schematic that scaffolds `provideRuntimeI18n()` into an existing project. | [Published](https://www.npmjs.com/package/@ngx-runtime-i18n/schematics) |
-| [`@ngx-runtime-i18n/cli`](tools/cli/README.md)                           | CLI for extracting translation keys from source and validating catalogs.          | [Published](https://www.npmjs.com/package/@ngx-runtime-i18n/cli)       |
+| [`@ngx-runtime-i18n/cli`](tools/cli/README.md)                           | CLI for extracting translation keys from source and validating catalogs.           | [Published](https://www.npmjs.com/package/@ngx-runtime-i18n/cli)        |
 
 ---
 

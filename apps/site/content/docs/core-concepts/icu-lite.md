@@ -34,16 +34,30 @@ ICU-lite is not a full ICU implementation. It aims to cover the common 80% of me
 ## Supported
 
 - Basic `{param}` interpolation (tokens may include dots and hyphens for nested data).
-- `plural` blocks with `one`, `other`, exact-match selectors like `=0` or `=2`, and `#` replacement for the count.
+- `plural` blocks with every CLDR category (`zero`, `one`, `two`, `few`, `many`, `other`), exact-match selectors like `=0` or `=2`, and `#` replacement for the count. Categories come from `Intl.PluralRules`, so Arabic picks the right one of its six forms in the browser and on a server, with no locale data to load.
 - `select` blocks with arbitrary named options (any string value, not just `male`/`female`), falling back to `other` when the value has no matching option or the param is missing.
-- `selectordinal` blocks, using the same `=n` exact-match and `#` replacement as `plural`. Without a custom plural resolver, `plural` and `selectordinal` both fall back to a plain `one`-if-equal-to-1/`other` rule — pass a `pluralResolver` that implements CLDR ordinal rules to get real `one`/`two`/`few`/`other` ordinal categories (for "1st"/"2nd"/"3rd"/"4th"-style output).
+- `selectordinal` blocks, using ordinal rules (`1st`, `2nd`, `3rd`, `4th`, `11th`, `21st`) and the same `=n` exact match and `#` replacement as `plural`. A custom `pluralResolver` receives `'cardinal'` or `'ordinal'` as its third argument.
 - Nesting `plural`, `select`, and `selectordinal` blocks inside each other, including the same keyword nested inside itself, to arbitrary depth. `#` stays bound to its nearest enclosing `plural`/`selectordinal` block even when nested inside a `select`.
 - Nested placeholders inside option bodies (balanced braces are retained).
-- `{n, number}` arguments, formatted with `Intl.NumberFormat` for the active language. Styles: `integer`, `percent`, and the `::currency/XXX` skeleton (e.g. `{price, number, ::currency/EUR}`). Other styles fall back to plain number formatting.
-- `{d, date}` and `{d, time}` arguments, formatted with `Intl.DateTimeFormat` in the runtime's local time zone. The value must be a `Date` or an epoch-millisecond number; anything else, including a date string, renders as `String(value)`. Styles: `short`, `medium` (default), `long`, `full`.
+- `{n, number}` arguments, formatted with `Intl.NumberFormat` for the active language. The value may be a number, a bigint or a numeric string; a string such as `"12345678901234567.89"` is formatted exactly, so money can stay a decimal string from the database to the screen. Styles: `integer`, `percent`, and the number skeletons in the table below.
+- `{d, date}` and `{d, time}` arguments, formatted with `Intl.DateTimeFormat`. The value must be a `Date` or an epoch-millisecond number; anything else, including a date string, renders as `String(value)`. Styles: `short`, `medium` (default), `long`, `full`, or a date skeleton such as `::EEEdMMM`, `::yMMMd` or `::Hm`. Dates use the configured `timeZone`, or the runtime's zone when none is set, and the configured `calendar` (`islamic-umalqura` for Hijri dates) or a `-u-ca-` extension in the language tag.
 - `#` inside `plural`/`selectordinal` is formatted for the locale like `{n, number}` (`1,234` in `en`, `1.234` in `de`). As in ICU, a fractional count is rounded to three decimal places (`1.23456` renders `1.235`).
 - ICU apostrophe quoting: `''` is a literal `'`; a `'` directly before `{` or `}`, or before `#` inside a `plural`/`selectordinal` block, quotes text up to the next lone `'` (`'{name}'` renders as `{name}`); any other `'` (as in `don't` or `'#42'` outside a plural) is literal.
 - A missing argument is left as written (`{d, date}`), like a missing `{name}`. A value that can't be formatted (an invalid date, a non-numeric number, a malformed currency code such as `::currency/euro`, an invalid language tag) renders as `String(value)` instead of throwing. A well-formed but unassigned code such as `XYZ` is passed to `Intl`, which renders it as `XYZ 5.00`.
+
+| Number skeleton token                                                                  | Effect                                                                                      |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `currency/AED`                                                                         | Currency style in AED                                                                       |
+| `unit-width-iso-code`, `unit-width-short`, `unit-width-narrow`, `unit-width-full-name` | Currency as ISO code (`AED 5.00`), symbol, narrow symbol, or full name (`5.00 UAE dirhams`) |
+| `sign-accounting`                                                                      | Negative money in parentheses: `(AED 625.00)`                                               |
+| `sign-always`, `sign-never`, `sign-except-zero`                                        | Sign display                                                                                |
+| `.00`, `.0#`, `.00+`, `@@#`                                                            | Fraction or significant digits                                                              |
+| `precision-integer`, `group-off`, `group-min2`                                         | No fraction digits; grouping                                                                |
+| `numbering-system/latn`, `numbering-system/arab`                                       | Latin or Arabic-Indic digits                                                                |
+| `scale/100`                                                                            | Multiplies first (exact for decimal strings)                                                |
+| `percent`, `compact-short`, `compact-long`, `scientific`, `measure-unit/duration-hour` | Percent, `1.2K`, units                                                                      |
+
+Tokens combine: `{d, number, ::currency/AED sign-accounting unit-width-iso-code .00}`. An unknown token is ignored.
 
 ```ts
 formatIcu('de', 'm', { m: 'Summe: {total, number, ::currency/EUR}' }, { total: 1234.5 }); // "Summe: 1.234,50 €"
@@ -59,8 +73,8 @@ Apostrophe quoting changes how existing messages like `"Delete '{name}'?"` rende
 
 ## Not supported
 
-- Number skeletons beyond `::currency/XXX`, date/time skeletons, and custom formatters.
-- Choosing a time zone for `date`/`time`. With SSR, a server and a browser in different zones can render different text and cause a hydration mismatch, so pass a pre-formatted string for dates where that matters. The same goes for locale data: Node and each browser ship their own ICU version, and output can differ in small ways (for example a narrow no-break space before `PM`).
+- Number skeleton tokens outside the table above (`integer-width/*`, rounding modes), and custom formatters.
+- Without a `timeZone` in the config, a server and a browser in different zones render different times and cause a hydration mismatch, so set one. Node and each browser also ship their own ICU data, and output can differ in small ways (a narrow no-break space before `PM`; Node 24 formats `ar` with Latin digits where older browsers use Arabic-Indic, which `numberingSystem` settles).
 - Type-level awareness of quoting and nesting: `ExtractParams` still asks for `name` in `"'{name}'"`, and doesn't see arguments inside `plural`/`select` option bodies.
 - Unmatched braces that resemble valid tokens; quote them (`'{'`) instead.
 
