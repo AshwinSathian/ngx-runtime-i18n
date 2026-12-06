@@ -133,7 +133,7 @@ describe('formatting through the service', () => {
   it('uses the config time zone and per-call overrides (G3)', async () => {
     const { svc } = await setup({ config: { timeZone: 'Asia/Dubai' } });
     const at = new Date(Date.UTC(2026, 2, 1, 4, 30));
-    const ws = (s: string) => s.replace(/[  ]/g, ' ');
+    const ws = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
     expect(ws(svc.t('punch', { at }))).toBe('8:30 AM');
     expect(ws(svc.t('punch', { at }, { timeZone: 'UTC' }))).toBe('4:30 AM');
     expect(ws(svc.formatDate(at, '::Hm'))).toBe('08:30');
@@ -142,7 +142,7 @@ describe('formatting through the service', () => {
   it('formats numbers, money and dates for the active language (G9)', async () => {
     const { svc } = await setup({ config: { numberingSystem: { ar: 'arab' } } });
     expect(svc.formatNumber('1234.50', '::.00')).toBe('1,234.50');
-    expect(svc.formatMoney('-625', 'AED', { currencySign: 'accounting', currencyDisplay: 'code' }).replace(/ /g, ' ')).toBe('(AED 625.00)');
+    expect(svc.formatMoney('-625', 'AED', { currencySign: 'accounting', currencyDisplay: 'code' }).replace(/\u00a0/g, ' ')).toBe('(AED 625.00)');
     await svc.setLang('ar');
     expect(svc.formatNumber(12)).toBe('١٢');
   });

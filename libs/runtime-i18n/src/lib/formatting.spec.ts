@@ -26,6 +26,7 @@ describe('numbers given as strings (G5)', () => {
     expect(formatMessage('en', msg, { n: '12345678901234567.89' })).toBe('12,345,678,901,234,567.89');
     expect(formatMessage('en', msg, { n: '0.10' })).toBe('0.10');
     // As a JS number the same value has already lost its cents.
+    // eslint-disable-next-line no-loss-of-precision -- the point of the test
     expect(formatMessage('en', msg, { n: 12345678901234567.89 })).toBe('12,345,678,901,234,568.00');
   });
 

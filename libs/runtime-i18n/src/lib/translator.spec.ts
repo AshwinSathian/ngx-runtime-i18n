@@ -61,13 +61,13 @@ describe('createTranslator (Node, no Angular)', () => {
   it('formats money strings exactly and times in the configured zone', () => {
     expect(i18n.t('payslip.net', { amount: '12345678901234567.89' }).replace(/[\u00a0\u202f]/g, ' ')).toBe('Net pay: AED 12,345,678,901,234,567.89');
     const punch = new Date(Date.UTC(2026, 2, 1, 4, 30));
-    expect(i18n.t('payslip.punch', { at: punch }).replace(/[  ]/g, ' ')).toBe('Clocked in at 8:30 AM');
+    expect(i18n.t('payslip.punch', { at: punch }).replace(/[\u00a0\u202f]/g, ' ')).toBe('Clocked in at 8:30 AM');
   });
 
   it('takes per-call overrides', () => {
     const punch = new Date(Date.UTC(2026, 2, 1, 4, 30));
     const out = i18n.t('payslip.punch', { at: punch }, { timeZone: 'UTC' });
-    expect(out.replace(/[  ]/g, ' ')).toBe('Clocked in at 4:30 AM');
+    expect(out.replace(/[\u00a0\u202f]/g, ' ')).toBe('Clocked in at 4:30 AM');
     expect(i18n.t('payslip.title', { name: 'EA-0001' }, { lang: 'ar', isolateParams: true })).toBe(
       `كشف راتب ${FSI}EA-0001${PDI}`
     );

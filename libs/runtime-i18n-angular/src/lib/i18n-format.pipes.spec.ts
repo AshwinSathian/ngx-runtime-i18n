@@ -39,7 +39,7 @@ describe('format pipes (G9)', () => {
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(Host);
-    const text = (id: string) => (fixture.nativeElement.querySelector(`#${id}`).textContent as string).replace(/[  ]/g, ' ');
+    const text = (id: string) => (fixture.nativeElement.querySelector(`#${id}`).textContent as string).replace(/[\u00a0\u202f]/g, ' ');
     const i18n = TestBed.inject(I18nService);
     await fixture.whenStable();
     fixture.detectChanges();
