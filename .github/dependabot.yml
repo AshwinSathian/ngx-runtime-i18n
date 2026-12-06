@@ -1,28 +1,37 @@
 version: 2
 updates:
-  - package-ecosystem: "npm"
-    directory: "/"
+  - package-ecosystem: 'npm'
+    directory: '/'
     schedule:
-      interval: "weekly"
+      interval: 'weekly'
     open-pull-requests-limit: 10
+    ignore:
+      # @angular/compiler-cli pins TypeScript to one minor (22.3 wants >=6.0 <6.1),
+      # so TypeScript moves with Angular, not on its own.
+      - dependency-name: 'typescript'
+        update-types:
+          ['version-update:semver-major', 'version-update:semver-minor']
+      # Types follow the oldest Node the tooling runs on (22, in release.yml).
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       angular:
         patterns:
-          - "@angular/*"
-          - "@angular-devkit/*"
-          - "@schematics/angular"
+          - '@angular/*'
+          - '@angular-devkit/*'
+          - '@schematics/angular'
       nx:
         patterns:
-          - "@nx/*"
-          - "nx"
+          - '@nx/*'
+          - 'nx'
       eslint:
         patterns:
-          - "@eslint/*"
-          - "eslint*"
-          - "*eslint*"
-          - "typescript-eslint"
+          - '@eslint/*'
+          - 'eslint*'
+          - '*eslint*'
+          - 'typescript-eslint'
 
-  - package-ecosystem: "github-actions"
-    directory: "/"
+  - package-ecosystem: 'github-actions'
+    directory: '/'
     schedule:
-      interval: "weekly"
+      interval: 'weekly'
