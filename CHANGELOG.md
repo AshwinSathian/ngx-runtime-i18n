@@ -1,5 +1,68 @@
 # Changelog
 
+## 3.1.0 (2026-12-07)
+
+`core` and `angular` go to 3.1.0. The release makes the library usable for an Arabic and English payroll product: right-to-left documents, bidi-safe interpolation, exact money formatting, time zones, Hijri dates, correct plurals without Angular locale data, and the same translator on a Node server as in the browser. `material`, `primeng`, `schematics` and `cli` have no changes and stay where they are; their peer ranges already accept 3.1.0, and `ng add` installs `^3.0.0`, which resolves to it.
+
+### Upgrading from 3.0
+
+Three changes alter output for existing apps. Each has an opt-out.
+
+- **`<html lang>` and `dir` are now written for you.** On the server during the render, and in the browser after the app is first stable and on every `setLang()`. If your app sets these itself, it either writes the same values or you pass `options: { syncDocumentLang: false }`.
+- **Plurals come from `Intl.PluralRules`.** English cardinal output is unchanged. Other languages now get their CLDR categories without Angular locale data loaded (Arabic `zero`/`two`/`few`/`many` branches start rendering), and `selectordinal` uses ordinal rules, so `{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}` renders `2nd` where it rendered `2th`. To keep the old rule, pass a resolver: in core, `pluralResolver: (n) => (Math.abs(n) === 1 ? 'one' : 'other')`; in Angular, provide it as `RUNTIME_I18N_PLURAL_RESOLVER`.
+- **A numeric string passed to `{x, number}` is formatted as a string**, so `"0.10"` with `::.00` renders `0.10` and long values keep every digit. Numbers render as before.
+- **Types:** `{x, number}` arguments type as `number | string`. `onMissingKey` and `PluralResolver` gain an optional second and third argument; existing one- and two-argument functions still type-check.
+- **Bidi isolation is off by default.** Turn on `isolateParams: true` for the browser UI. Tests that assert exact strings will then see U+2068/U+2069 around each interpolated value.
+
+### `@ngx-runtime-i18n/core`
+
+- **Feature:** `createTranslator({ catalogs, defaultLang, fallbacks, supported, onMissingKey, pluralResolver, timeZone, calendar, numberingSystem, isolateParams, directions, pseudoLocales })` returns `t(key, params, langOrOptions)`, `has`, `fallbackChain` and `dir`. It owns the fallback chain (requested language, then `fallbacks`, then `defaultLang`), scope precedence and missing-key handling, which used to exist only in the Angular service. A NestJS server rendering payslips and emails now resolves the same text as the UI. Tested in a plain Node environment with no Angular import.
+- **Feature:** number skeletons: `currency/XXX`, `unit-width-iso-code|short|narrow|full-name`, `sign-accounting` and the other `sign-*` tokens, `.00`/`.0#`/`.00+` and `@@#` precision, `precision-integer`, `group-off`, `group-min2`, `numbering-system/*`, `scale/N`, `percent`, `compact-short|long`, `scientific`, `engineering` and `measure-unit/*`. Unknown tokens are ignored.
+- **Feature:** date skeletons such as `::EEEdMMM`, `::yMMMd` and `::Hm`, mapped to `Intl.DateTimeFormat` options.
+- **Feature:** `timeZone`, `calendar` and `numberingSystem` options, in config and per call. `calendar` and `numberingSystem` also take one value per language (`{ ar: 'latn' }`). Dates no longer have to render in the runtime's zone, which also removes an SSR hydration mismatch between a server and a browser in different zones.
+- **Feature:** `isolateParams` wraps each interpolated value, and each formatted `number`/`date`/`time` argument, in U+2068 FIRST STRONG ISOLATE and U+2069 POP DIRECTIONAL ISOLATE, so a Latin name, an employee code like `EA-0001`, an IBAN or a negative amount keeps its order inside Arabic text. Plural `#` and `select` keys are never wrapped.
+- **Feature:** a numeric string passed to `{x, number}` is formatted exactly (`Intl.NumberFormat` v3 string input); bigint works too. Blank, non-numeric and non-finite values still render as written.
+- **Feature:** `mergeCatalogs(base, ...overlays)` for tenant wording overrides. Later overlays win, inputs are never changed, and a `__proto__`, `constructor` or `prototype` key at any depth throws.
+- **Feature:** pseudo-locales `en-XA` (accented, about 40% longer, bracketed) and `ar-XB` (the same, forced right to left) when `pseudoLocales` is on. They render the `defaultLang` catalog and need no catalog of their own.
+- **Feature:** `onMissingKey(key, { lang, scope, params })`.
+- **Feature:** exported helpers `formatMessage`, `formatNumber`, `formatDate`, `intlPluralResolver`, `getDirection` (from `Intl.Locale` text info, with a fallback list of RTL languages) and `resolveLang`.
+- **Fix:** `selectordinal` was resolved with cardinal rules, so English ordinals rendered `2th`, `3th`, `22th`.
+- **Fix:** without a resolver, every language fell back to English one/other plurals; Arabic, Polish, Russian and others picked the wrong form.
+- **Change:** the formatter cache key now includes every formatting option, so two messages with different time zones, calendars, digits, currency displays or precisions never share a formatter. The 256-entry cap stays.
+
+### `@ngx-runtime-i18n/angular`
+
+- **Feature:** `I18nService.dir()` signal, and `<html lang dir>` kept in sync (`syncDocumentLang`, default on). The server writes them during the render, so `/?lang=ar` arrives as `<html lang="ar" dir="rtl">`. In the browser nothing on the document changes before the app is first stable.
+- **Feature:** `@ngx-runtime-i18n/angular/cdk` exports `provideRuntimeI18nDirectionality()`, a CDK `Directionality` whose `value` and `change` follow the active language. CDK's own reads `dir` once at startup, so overlays opened after a switch to Arabic stayed left to right. `@angular/cdk` is an optional peer, used only by this entry point.
+- **Feature:** `i18nNumber`, `i18nMoney` and `i18nDate` pipes, and `formatNumber`, `formatMoney` and `formatDate` on `I18nService`. They follow the active language, time zone, calendar and numbering system. Angular's `DatePipe`, `DecimalPipe` and `CurrencyPipe` read `LOCALE_ID` once at bootstrap and ignore a runtime switch.
+- **Feature:** `t(key, params, options)` takes per-call `lang`, `timeZone`, `calendar`, `numberingSystem` and `isolateParams`.
+- **Feature:** `catalogVersion` option. With `cacheMode: 'storage'`, catalogs are stored as `{ v, c }`, and an entry stored under another version (or a 3.0 raw entry) is deleted instead of served.
+- **Feature:** `pseudoLocales` option; `setLang('en-XA')` and `setLang('ar-XB')` then work with no catalog fetch.
+- **Change:** `I18nService` now runs on `createTranslator` from core, so lookup and formatting have one implementation.
+- **Change:** the default plural resolver is `Intl.PluralRules` instead of `getLocalePluralCase`, which needed Angular locale data for every language.
+- **Fix:** the dev-mode devtools wrapper passed only the key and params to `t()`, dropping any later argument.
+- **Fix:** calling `setLang()` with the current language while a switch to another language was still loading let the older switch finish and win. The last request now wins.
+- **Dependency:** `@ngx-runtime-i18n/core` `^3.1.0`.
+
+### Docs, demos and CI
+
+- New recipes: RTL with the Angular CDK, money as strings, time zones, Hijri dates, tenant overlays and cache keys, and core on a NestJS server.
+- `apps/demo` and `apps/demo-ssr` add Arabic and a payroll panel: isolated parameters, Dubai time, a Hijri date, an accounting deduction and Arabic plurals at 0, 1, 2, 3, 11 and 100.
+- Playwright tests switch between English and Arabic in both demos and assert `html[lang]`, `html[dir]` and a mirrored row; the SSR test also checks that the server HTML already carries `lang="ar" dir="rtl"`. CI now runs the CSR demo e2e as well; its scaffold test, which expected "Welcome", is gone.
+
+### Bundle size
+
+Minified and gzipped with esbuild, Angular and rxjs external:
+
+| Import                                                           | 3.0.0   | 3.1.0   |
+| ---------------------------------------------------------------- | ------- | ------- |
+| `formatIcu` from core                                            | 1,622 B | 3,450 B |
+| all of core                                                      | 1,693 B | 4,585 B |
+| `provideRuntimeI18n`, `I18nService`, `I18nPipe` with core        | 5,689 B | 8,637 B |
+| `@ngx-runtime-i18n/angular/cdk` (new, core and angular external) |         | 562 B   |
+
+The growth is the number and date skeleton parsers, the translator, and option handling in the formatter. The Angular package alone grows from 4,233 B to 4,776 B; most of the increase is in core, and an Angular app pays about 2.9 KB more in total.
+
 ## 3.0.0 (2026-10-21)
 
 `core`, `angular`, `material`, `schematics` and `cli` go to 3.0.0 together, and `primeng` goes to 3.0.1. The headline is ICU `number`/`date`/`time` formatting and apostrophe quoting in core. Quoting changes how some existing messages render, which is why this is a major. The release also fixes the SSR language handoff, which hadn't been working with `AngularNodeAppEngine`.
@@ -59,7 +122,7 @@ A full-repo adversarial review (five parallel deep-dive passes: core, the Angula
 ### `@ngx-runtime-i18n/core`
 
 - **Security/correctness:** a `select` block's argument value (e.g. a user-supplied profile field) equal to `"constructor"`, `"hasOwnProperty"`, or another `Object.prototype` member name resolved to the inherited prototype function instead of the catalog's `other` clause, crashing with `TypeError: s.indexOf is not a function`. `parsePluralBody`'s option map is now built with `Object.create(null)`, closing this off entirely.
-- **Correctness:** `offset:N` (valid ICU plural syntax, e.g. `{count, plural, offset:1 =0 {no one} other {you and # others}}`) was parsed as an ordinary selector key, which broke parsing of the *entire* clause and silently rendered `''` with no error. `offset:N` is now parsed and applied correctly (subtracted from the count for category selection and `#`, but not for `=N` exact-match comparisons, per the ICU spec).
+- **Correctness:** `offset:N` (valid ICU plural syntax, e.g. `{count, plural, offset:1 =0 {no one} other {you and # others}}`) was parsed as an ordinary selector key, which broke parsing of the _entire_ clause and silently rendered `''` with no error. `offset:N` is now parsed and applied correctly (subtracted from the count for category selection and `#`, but not for `=N` exact-match comparisons, per the ICU spec).
 - **Correctness:** `ExtractParams<S>`, the type-level machinery behind `TranslationParams<K>`, stopped at the first `}` in a message string - for any `plural`/`select`/`selectordinal` block (i.e. exactly the messages this package is built to support), it produced garbage property names instead of the real param shape. It's now brace-depth-aware, and also tolerates the arbitrary whitespace after a keyword's comma that the runtime scanner already allowed.
 - **Fix:** `formatIcu(lang, key, catalog, params)` crashed on `params: null` (only `undefined` triggers a default parameter); it now treats `null` the same as an empty object.
 - **Fix:** the built-in one/other plural fallback (used when no `pluralResolver` is supplied) treated negative counts as `other` (`"-1 items"`); it's now sign-agnostic (`Math.abs(n) === 1`), matching real CLDR cardinal rules.
@@ -69,8 +132,8 @@ A full-repo adversarial review (five parallel deep-dive passes: core, the Angula
 
 ### `@ngx-runtime-i18n/angular`
 
-- **Critical (hydration mismatch):** `I18nService`'s `_lang` signal was seeded with `defaultLang` and only corrected to the SSR-resolved language inside an `ApplicationRef.isStable` callback - which fires *after* the first render/hydration pass. Any template reading `lang()`/`t()`/`I18nPipe` during that first pass used the wrong language whenever SSR resolved a non-default one (e.g. `hi` while `defaultLang` is `en`), a visible flash on every such page load. `_lang` is now peeked from the TransferState snapshot synchronously in the constructor (read-only; the existing `isStable` block still does its own read + remove at the same timing as before, so SSR-side TransferState serialization is unaffected).
-- **Critical (race condition):** rapid concurrent `setLang()` calls (e.g. `fr` then `de` before the first resolves) could abort each other unpredictably and leave the active language as whichever fetch happened to *settle* last, not whichever was *requested* last. `setLang()` now tracks a generation token so a stale, superseded call can't clobber a newer one's result.
+- **Critical (hydration mismatch):** `I18nService`'s `_lang` signal was seeded with `defaultLang` and only corrected to the SSR-resolved language inside an `ApplicationRef.isStable` callback - which fires _after_ the first render/hydration pass. Any template reading `lang()`/`t()`/`I18nPipe` during that first pass used the wrong language whenever SSR resolved a non-default one (e.g. `hi` while `defaultLang` is `en`), a visible flash on every such page load. `_lang` is now peeked from the TransferState snapshot synchronously in the constructor (read-only; the existing `isStable` block still does its own read + remove at the same timing as before, so SSR-side TransferState serialization is unaffected).
+- **Critical (race condition):** rapid concurrent `setLang()` calls (e.g. `fr` then `de` before the first resolves) could abort each other unpredictably and leave the active language as whichever fetch happened to _settle_ last, not whichever was _requested_ last. `setLang()` now tracks a generation token so a stale, superseded call can't clobber a newer one's result.
 - **High:** that same cancellation (`cancelFetchesOutside`) also aborted any unrelated in-flight `preloadLang()`/`preloadLangs()` fetch that fell outside the switch's chain, silently defeating deliberate preloading. Preload-tagged fetches are now never cancelled by a switch.
 - **High:** `t()`, `I18nPipe.transform()`, and `I18nCompatService.t()` all typed `params` as optional (`params?:`) even when `TranslationParams<K>` resolved to a required shape, so a schema-augmented app could omit a required param and still compile - directly contradicting the README's documented "Error - missing required param" behavior. All three now use a conditional tuple (`ParamsArgs<K>`) that makes the argument required exactly when the schema says it should be, and stays optional both when no schema is augmented and when a key genuinely takes no params.
 - **High:** `provideRuntimeI18nTesting()` never installed a `RUNTIME_I18N_PLURAL_RESOLVER`, so any test asserting `plural`/`selectordinal` output silently exercised only the core one/other fallback instead of the real CLDR-backed resolver production uses. Both providers now share the same resolver factory.
@@ -112,7 +175,7 @@ A full-repo adversarial review (five parallel deep-dive passes: core, the Angula
 - **Critical:** search was completely unreachable on mobile - the trigger button is `hidden md:flex`, and the mobile nav panel had no equivalent entry. A search entry was added to the mobile nav panel; both triggers now share a `data-search-trigger` attribute picked up via event delegation (not a one-time query), since the mobile entry only exists in the DOM while its panel is open.
 - **Medium:** the search palette's combobox had no `Home`/`End` handling (ARIA APG expects it); added.
 - **Medium:** opening the search palette while its index was still fetching showed a false "No results found." instead of a loading state; added.
-- **Medium:** JSON-LD was serialized with no escaping - a title/description containing the literal substring "closing script tag" would corrupt the *prerendered static HTML*, not just the live DOM, by ending the tag early. Every less-than character is now replaced with its escaped Unicode code point before being written into the script tag, so the substring can no longer appear literally.
+- **Medium:** JSON-LD was serialized with no escaping - a title/description containing the literal substring "closing script tag" would corrupt the _prerendered static HTML_, not just the live DOM, by ending the tag early. Every less-than character is now replaced with its escaped Unicode code point before being written into the script tag, so the substring can no longer appear literally.
 - **Medium:** the hero's auto-cycling language text paused on mouse hover/focus, but the element had no `tabindex` and so was never natively focusable - a keyboard-only user had no way to pause it (WCAG 2.2.2). Now focusable.
 - **Low:** `build-content.mjs` had no per-file error handling around markdown compilation, so an unsupported code-fence language or similar Shiki/rehype-pretty-code failure in any single doc/recipe would fail the entire production build with no indication of which file caused it. Now wrapped with a clear `Failed to compile <file>` message.
 - 5 new regression tests.

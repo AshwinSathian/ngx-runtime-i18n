@@ -66,46 +66,46 @@ Extra findings: Node 24 (ICU 78) formats `ar` numbers with Latin digits by defau
 
 ### Slice 1 — core formatting (G3, G4, G5, G6, G7, G13, G2)
 
-- [ ] `PluralResolver` third arg; default `Intl.PluralRules` cardinal/ordinal resolver in core.
-- [ ] `FormatOptions { timeZone, calendar, numberingSystem, isolate }` threaded into `formatIcu` (new optional 7th argument).
-- [ ] String numbers formatted exactly; number skeleton parser; date skeleton parser.
-- [ ] `onMissingKey(key, { lang, params })` from `formatIcu`.
-- [ ] FSI/PDI around `{x}` and `{x, number|date|time}` output when `isolate` is on; never around `#`.
-- [ ] `ExtractParams`: number arguments type as `number | string`.
-- [ ] Exported `formatNumber`, `formatDate`, `getDirection`, `resolveLang` helpers.
+- [x] `PluralResolver` third arg; default `Intl.PluralRules` cardinal/ordinal resolver in core.
+- [x] `FormatOptions { timeZone, calendar, numberingSystem, isolate }` threaded into `formatIcu` (new optional 7th argument).
+- [x] String numbers formatted exactly; number skeleton parser; date skeleton parser.
+- [x] `onMissingKey(key, { lang, params })` from `formatIcu`.
+- [x] FSI/PDI around `{x}` and `{x, number|date|time}` output when `isolate` is on; never around `#`.
+- [x] `ExtractParams`: number arguments type as `number | string`.
+- [x] Exported `formatNumber`, `formatDate`, `getDirection`, `resolveLang` helpers.
 - Tests: tables per language, exact code points, cache non-collision, TZ, Hijri, Arabic plurals, English ordinals.
 
 ### Slice 2 — `createTranslator` (G8, G13, G12)
 
-- [ ] `createTranslator(config)` with fallback chain, scopes, missing-key context, pseudo-locales.
-- [ ] Node-only spec (`@jest-environment node`) rendering Arabic with no Angular import.
+- [x] `createTranslator(config)` with fallback chain, scopes, missing-key context, pseudo-locales.
+- [x] Node-only spec (`@jest-environment node`) rendering Arabic with no Angular import.
 
 ### Slice 3 — Angular service on the translator (G1, G8, G7, G11, G12, G13)
 
-- [ ] `I18nService.t` delegates to the translator; `t(key, params, opts)`.
-- [ ] `dir` signal; `lang`/`dir` written on the document at the same point `_lang` is set (server render and after the first stable on the client).
-- [ ] Default plural resolver: core's Intl resolver; `createCldrPluralResolver` returns it.
-- [ ] `catalogVersion`, `pseudoLocales`, `syncDocumentLang` options.
+- [x] `I18nService.t` delegates to the translator; `t(key, params, opts)`.
+- [x] `dir` signal; `lang`/`dir` written on the document at the same point `_lang` is set (server render and after the first stable on the client).
+- [x] Default plural resolver: core's Intl resolver; `createCldrPluralResolver` returns it.
+- [x] `catalogVersion`, `pseudoLocales`, `syncDocumentLang` options.
 
 ### Slice 4 — Angular extras (G9, G1 CDK, G10)
 
-- [ ] `I18nNumberPipe`, `I18nDatePipe`, `I18nMoneyPipe` (impure, memoised by input + lang).
-- [ ] `@ngx-runtime-i18n/angular/cdk`: `provideRuntimeI18nDirectionality()`; overlay mirror test.
-- [ ] `mergeCatalogs` in core (rejects `__proto__`, `constructor`, `prototype`).
+- [x] `I18nNumberPipe`, `I18nDatePipe`, `I18nMoneyPipe` (impure, memoised by input + lang).
+- [x] `@ngx-runtime-i18n/angular/cdk`: `provideRuntimeI18nDirectionality()`; overlay mirror test.
+- [x] `mergeCatalogs` in core (rejects `__proto__`, `constructor`, `prototype`).
 
 ### Slice 5 — demos and e2e
 
-- [ ] `ar` catalogs in both demos with the payroll panel (isolation, Dubai time, Hijri, accounting deduction, plurals 0/1/2/3/11/100).
-- [ ] Playwright: switch en → ar, assert `html[lang]`, `html[dir]`, one mirrored element, in CSR and SSR.
+- [x] `ar` catalogs in both demos with the payroll panel (isolation, Dubai time, Hijri, accounting deduction, plurals 0/1/2/3/11/100).
+- [x] Playwright: switch en → ar, assert `html[lang]`, `html[dir]`, one mirrored element, in CSR and SSR.
 
 ### Slice 6 — docs
 
-- [ ] README + package READMEs, site docs (core, angular, icu-lite).
-- [ ] Recipes: RTL with CDK, money as strings, time zones, Hijri dates, tenant overlays and cache keys, NestJS server.
+- [x] README + package READMEs, site docs (core, angular, icu-lite).
+- [x] Recipes: RTL with CDK, money as strings, time zones, Hijri dates, tenant overlays and cache keys, NestJS server.
 
 ### Slice 7 — release prep
 
-- [ ] Bump core/angular to 3.1.0, CHANGELOG with "Upgrading from 3.0", `npm pack --dry-run` both, bundle size before/after.
+- [x] Bump core/angular to 3.1.0, CHANGELOG with "Upgrading from 3.0", `npm pack --dry-run` both, bundle size before/after.
 
 ## Not verified
 
