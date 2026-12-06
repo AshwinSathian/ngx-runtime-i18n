@@ -1,7 +1,10 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-export function flattenCatalog(obj: Record<string, unknown>, prefix = ''): string[] {
+export function flattenCatalog(
+  obj: Record<string, unknown>,
+  prefix = '',
+): string[] {
   const keys: string[] = [];
   for (const [k, v] of Object.entries(obj)) {
     const fullKey = prefix ? `${prefix}.${k}` : k;
@@ -16,7 +19,9 @@ export function flattenCatalog(obj: Record<string, unknown>, prefix = ''): strin
 
 export function readCatalog(catalogDir: string, lang: string): string[] {
   if (!/^[\w-]+$/.test(lang)) {
-    throw new Error(`Invalid language code "${lang}": expected letters, digits, "-", or "_" only.`);
+    throw new Error(
+      `Invalid language code "${lang}": expected letters, digits, "-", or "_" only.`,
+    );
   }
   const filePath = path.join(catalogDir, `${lang}.json`);
   if (!fs.existsSync(filePath)) return [];
@@ -26,7 +31,9 @@ export function readCatalog(catalogDir: string, lang: string): string[] {
     parsed = JSON.parse(content) as Record<string, unknown>;
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`Invalid JSON in catalog file "${filePath}": ${reason}`);
+    throw new Error(`Invalid JSON in catalog file "${filePath}": ${reason}`, {
+      cause: error,
+    });
   }
   return flattenCatalog(parsed);
 }

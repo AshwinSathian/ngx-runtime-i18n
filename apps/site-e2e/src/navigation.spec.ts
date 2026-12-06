@@ -18,7 +18,9 @@ async function readMeta(page: Page) {
   return {
     h1: (await page.locator('h1').first().textContent())?.trim(),
     title: await page.title(),
-    description: await page.locator('meta[name="description"]').getAttribute('content'),
+    description: await page
+      .locator('meta[name="description"]')
+      .getAttribute('content'),
     canonical: await page.locator('link[rel="canonical"]').getAttribute('href'),
     breadcrumbLd: await page.locator('#ld-breadcrumb').textContent(),
   };
@@ -45,7 +47,9 @@ test.describe('client-side navigation updates page content and SEO tags', () => 
 
     // A real in-app click through Angular's router — not page.goto() — is the only way
     // to exercise the RouteReuseStrategy component-instance-reuse path this test guards.
-    await page.getByRole('link', { name: 'Catalog caching', exact: true }).click();
+    await page
+      .getByRole('link', { name: 'Catalog caching', exact: true })
+      .click();
     await expect(page).toHaveURL(/\/docs\/core-concepts\/caching\/?$/);
     await waitForH1(page, 'Catalog caching');
 
@@ -58,15 +62,20 @@ test.describe('client-side navigation updates page content and SEO tags', () => 
     // The core package doc sets `ld-software`; the caching concept doc doesn't, so a
     // stale `ld-software` tag surviving this navigation is exactly the bug
     // StructuredDataService.clearPageScoped() (Minor #10) exists to prevent.
-    expect(await page.locator('#ld-software').count()).toBe(0);
+    await expect(page.locator('#ld-software')).toHaveCount(0);
     expect(after.breadcrumbLd).not.toBe(before.breadcrumbLd);
 
     // The a11y suite (a11y.spec.ts) only ever scans a route on a fresh page.goto() —
     // it never scans the DOM state reached by a client-side navigation, which is
     // exactly how the route-reuse bug this suite guards against shipped undetected.
     // Scanning here, on the post-navigation DOM, closes that gap for at least this path.
-    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag22aa']).analyze();
-    expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
+      .analyze();
+    expect(
+      results.violations,
+      JSON.stringify(results.violations, null, 2),
+    ).toEqual([]);
   });
 
   test('recipe to recipe via search: navigating between two recipe pages updates everything, not just the URL', async ({
