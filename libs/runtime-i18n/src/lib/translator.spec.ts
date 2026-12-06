@@ -4,6 +4,7 @@
 // Runs in plain Node with no DOM and no Angular import: this is how a NestJS
 // server renders payslips and emails from the same catalogs as the UI.
 import { createTranslator } from './translator';
+import { mergeCatalogs } from './merge-catalogs';
 
 const FSI = '⁨';
 const PDI = '⁩';
@@ -133,5 +134,26 @@ describe('pseudo-locales (G12)', () => {
     const off = createTranslator({ catalogs: { en: { hi: 'Hello' } }, defaultLang: 'en' });
     expect(off.isPseudo('en-XA')).toBe(false);
     expect(off.t('hi', {}, 'en-XA')).toBe('Hello');
+  });
+});
+
+describe('mergeCatalogs (G10)', () => {
+  it('deep merges, later wins, without mutating inputs', () => {
+    const base = { nav: { employee: 'Employee', payroll: 'Payroll' }, app: 'HR' };
+    const tenant = { nav: { employee: 'Staff' } };
+    const brand = { app: 'Acme HR' };
+    const snapshot = JSON.stringify([base, tenant, brand]);
+    expect(mergeCatalogs(base, tenant, null, brand)).toEqual({
+      nav: { employee: 'Staff', payroll: 'Payroll' },
+      app: 'Acme HR',
+    });
+    expect(JSON.stringify([base, tenant, brand])).toBe(snapshot);
+  });
+
+  it.each(['__proto__', 'constructor', 'prototype'])('rejects %s anywhere', (key) => {
+    const evil = JSON.parse(`{"nav": {"${key}": {"polluted": true}}}`);
+    expect(() => mergeCatalogs({}, evil)).toThrow(TypeError);
+    expect(() => mergeCatalogs(JSON.parse(`{"${key}": {}}`))).toThrow(TypeError);
+    expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
   });
 });

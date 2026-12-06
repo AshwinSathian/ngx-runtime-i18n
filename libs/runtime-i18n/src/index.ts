@@ -36,3 +36,5 @@ export {
 
 export { createTranslator } from './lib/translator';
 export type { Translator, TranslatorConfig, TranslatorScope, TranslateOptions } from './lib/translator';
+
+export { mergeCatalogs } from './lib/merge-catalogs';
