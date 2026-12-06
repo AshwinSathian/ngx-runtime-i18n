@@ -8,6 +8,7 @@ export { provideRuntimeI18n } from './lib/provide-runtime-i18n';
 export * from './lib/ssr/provide-runtime-i18n-ssr';
 export { I18nService } from './lib/i18n.service';
 export { I18nPipe } from './lib/i18n.pipe';
+export { I18nNumberPipe, I18nMoneyPipe, I18nDatePipe } from './lib/i18n-format.pipes';
 export type { TranslateCallOptions } from './lib/params-args';
 
 /** Advanced tokens for custom setups (SSR seeding, inspection). */
