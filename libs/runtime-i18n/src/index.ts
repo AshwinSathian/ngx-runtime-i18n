@@ -33,3 +33,6 @@ export {
   getDirection,
   resolveLang,
 } from './lib/icu';
+
+export { createTranslator } from './lib/translator';
+export type { Translator, TranslatorConfig, TranslatorScope, TranslateOptions } from './lib/translator';
