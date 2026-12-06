@@ -46,14 +46,14 @@ export function provideRuntimeI18n(
     localeLoaders?: Record<string, () => Promise<unknown>>;
     /** See {@link RuntimeI18nOptions} */
     options?: RuntimeI18nOptions;
-  }
+  },
 ): (Provider | EnvironmentProviders)[] {
   if (!cfg.supported.includes(cfg.defaultLang)) {
     // Otherwise getFallbackChain() silently resolves to an empty chain and
     // every single t() call falls through to onMissingKey()/the raw key,
     // with no clear startup error pointing at the actual misconfiguration.
     throw new Error(
-      `[ngx-runtime-i18n] defaultLang "${cfg.defaultLang}" must be included in "supported" (got: [${cfg.supported.join(', ')}]).`
+      `[ngx-runtime-i18n] defaultLang "${cfg.defaultLang}" must be included in "supported" (got: [${cfg.supported.join(', ')}]).`,
     );
   }
 
@@ -67,8 +67,8 @@ export function provideRuntimeI18n(
     new Set(
       (cfg.fallbacks ?? [])
         .map((lang) => lang?.trim())
-        .filter((lang): lang is string => !!lang && lang !== cfg.defaultLang)
-    )
+        .filter((lang): lang is string => !!lang && lang !== cfg.defaultLang),
+    ),
   );
 
   const providedOptions = opts?.options;

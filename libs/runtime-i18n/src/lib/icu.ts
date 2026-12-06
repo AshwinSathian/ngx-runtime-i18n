@@ -16,7 +16,8 @@ import type {
 // Every argument pattern below uses the same name class, so {user.age, number} and
 // {item-count, plural, ...} work like {user.name}.
 const INTERPOLATION_PATTERN = /\{([a-zA-Z_][a-zA-Z0-9_.-]*)\}/g;
-const ARGUMENT_PATTERN = /\{([a-zA-Z_][a-zA-Z0-9_.-]*),\s*(number|date|time)\s*(?:,\s*([^{}]*?))?\s*\}/g;
+const ARGUMENT_PATTERN =
+  /\{([a-zA-Z_][a-zA-Z0-9_.-]*),\s*(number|date|time)\s*(?:,\s*([^{}]*?))?\s*\}/g;
 
 // Quoted syntax characters are swapped for Unicode noncharacters while the message
 // is parsed, so they can't open blocks, close blocks, or become `#`. Noncharacters are
@@ -24,7 +25,8 @@ const ARGUMENT_PATTERN = /\{([a-zA-Z_][a-zA-Z0-9_.-]*),\s*(number|date|time)\s*(
 const QUOTED: Record<string, string> = { '{': '﷐', '}': '﷑', '#': '﷒' };
 const UNQUOTED: Record<string, string> = { '﷐': '{', '﷑': '}', '﷒': '#' };
 // Same prefix shape as the block scanner in replaceMessageBlocks.
-const PLURAL_BLOCK_START = /\{[a-zA-Z_][a-zA-Z0-9_.-]*,\s*(?:plural|selectordinal),/y;
+const PLURAL_BLOCK_START =
+  /\{[a-zA-Z_][a-zA-Z0-9_.-]*,\s*(?:plural|selectordinal),/y;
 
 /** U+2068 FIRST STRONG ISOLATE / U+2069 POP DIRECTIONAL ISOLATE. */
 const FSI = '⁨';
@@ -52,13 +54,18 @@ export function formatIcu(
   params: Record<string, unknown> | null = {},
   onMissingKey?: MissingKeyHandler,
   pluralResolver?: PluralResolver,
-  options?: FormatOptions
+  options?: FormatOptions,
 ): string {
   const raw = lookup(key, cat);
   if (raw == null) {
-    return onMissingKey ? onMissingKey(key, { lang, params: params ?? undefined }) : key;
+    return onMissingKey
+      ? onMissingKey(key, { lang, params: params ?? undefined })
+      : key;
   }
-  return formatMessage(lang, String(raw), params, { ...options, pluralResolver });
+  return formatMessage(lang, String(raw), params, {
+    ...options,
+    pluralResolver,
+  });
 }
 
 /**
@@ -69,7 +76,7 @@ export function formatMessage(
   lang: string,
   message: string,
   params: Record<string, unknown> | null = {},
-  options: MessageFormatOptions = {}
+  options: MessageFormatOptions = {},
 ): string {
   const p = params ?? {};
   const fo = resolveOptions(options, lang);
@@ -77,19 +84,35 @@ export function formatMessage(
   let out = protectQuoted(message);
 
   // 1) Resolve {x, plural, ...}, {x, select, ...}, {x, selectordinal, ...} with a brace-balanced scanner.
-  out = replaceMessageBlocks(out, lang, p, options.pluralResolver ?? intlPluralResolver, fo);
+  out = replaceMessageBlocks(
+    out,
+    lang,
+    p,
+    options.pluralResolver ?? intlPluralResolver,
+    fo,
+  );
 
   // 1b) Pseudo-localize the literal text that is left; arguments are untouched.
-  if (options.pseudo) out = out.replace(/([^{}]+)|(\{[^{}]*\})/g, (m, text: string | undefined) => (text ? accent(text) : m));
+  if (options.pseudo)
+    out = out.replace(
+      /([^{}]+)|(\{[^{}]*\})/g,
+      (m, text: string | undefined) => (text ? accent(text) : m),
+    );
 
   // 2) {x, number|date|time[, style]} arguments, including ones selected out of a block.
   //    Braces in the result are protected so step 3 never treats a param value as a placeholder.
-  out = out.replace(ARGUMENT_PATTERN, (m: string, arg: string, type: string, style?: string) => {
-    const v = own(p, arg);
-    if (v == null) return m;
-    const s = type === 'number' ? formatNumber(v, lang, style ?? '', fo) : formatDate(v, lang, style ?? '', fo, type as 'date' | 'time');
-    return iso(s).replace(/[{}]/g, (c) => QUOTED[c]);
-  });
+  out = out.replace(
+    ARGUMENT_PATTERN,
+    (m: string, arg: string, type: string, style?: string) => {
+      const v = own(p, arg);
+      if (v == null) return m;
+      const s =
+        type === 'number'
+          ? formatNumber(v, lang, style ?? '', fo)
+          : formatDate(v, lang, style ?? '', fo, type as 'date' | 'time');
+      return iso(s).replace(/[{}]/g, (c) => QUOTED[c]);
+    },
+  );
 
   // 3) Simple {name} interpolation AFTER message block selection.
   INTERPOLATION_PATTERN.lastIndex = 0;
@@ -109,16 +132,26 @@ export function formatMessage(
 
 /** Own-property read, so `{constructor}` or `{toString, date}` can't resolve to Object.prototype. */
 function own(params: Record<string, unknown>, key: string): unknown {
-  return Object.prototype.hasOwnProperty.call(params, key) ? params[key] : undefined;
+  return Object.prototype.hasOwnProperty.call(params, key)
+    ? params[key]
+    : undefined;
 }
 
 /** Per-language option values (`{ ar: 'arab', en: 'latn' }`) resolved for `lang`. */
-function pick(v: string | Record<string, string> | undefined, lang: string): string | undefined {
+function pick(
+  v: string | Record<string, string> | undefined,
+  lang: string,
+): string | undefined {
   if (v == null || typeof v === 'string') return v;
   return v[lang] ?? v[lang.split(/[-_]/)[0]];
 }
 
-interface ResolvedOptions { timeZone?: string; calendar?: string; numberingSystem?: string; isolateParams?: boolean }
+interface ResolvedOptions {
+  timeZone?: string;
+  calendar?: string;
+  numberingSystem?: string;
+  isolateParams?: boolean;
+}
 
 function resolveOptions(o: FormatOptions, lang: string): ResolvedOptions {
   return {
@@ -145,15 +178,30 @@ function protectQuoted(s: string): string {
     const ch = s.charAt(i);
     if (ch === '{') {
       PLURAL_BLOCK_START.lastIndex = i;
-      inPlural.push(PLURAL_BLOCK_START.test(s) || (inPlural[inPlural.length - 1] ?? false));
+      inPlural.push(
+        PLURAL_BLOCK_START.test(s) || (inPlural[inPlural.length - 1] ?? false),
+      );
     } else if (ch === '}') {
       inPlural.pop();
     }
-    if (ch !== "'") { out += ch; continue; }
+    if (ch !== "'") {
+      out += ch;
+      continue;
+    }
     const next = s.charAt(i + 1);
-    if (next === "'") { out += "'"; i++; continue; }
-    const quotes = next === '{' || next === '}' || (next === '#' && inPlural[inPlural.length - 1]);
-    if (!quotes) { out += ch; continue; }
+    if (next === "'") {
+      out += "'";
+      i++;
+      continue;
+    }
+    const quotes =
+      next === '{' ||
+      next === '}' ||
+      (next === '#' && inPlural[inPlural.length - 1]);
+    if (!quotes) {
+      out += ch;
+      continue;
+    }
     for (i++; i < s.length; i++) {
       const q = s.charAt(i);
       if (q === "'") {
@@ -202,24 +250,40 @@ function parseNumberStyle(style: string): { opts: NumberOpts; scale: number } {
   for (const tok of style.slice(2).trim().split(/\s+/)) {
     const [stem, arg] = [tok.split('/')[0], tok.slice(tok.indexOf('/') + 1)];
     let m: RegExpExecArray | null;
-    if (stem === 'currency' && arg) Object.assign(opts, { style: 'currency', currency: arg });
-    else if (stem === 'measure-unit' && arg) Object.assign(opts, { style: 'unit', unit: arg.slice(arg.indexOf('-') + 1) });
+    if (stem === 'currency' && arg)
+      Object.assign(opts, { style: 'currency', currency: arg });
+    else if (stem === 'measure-unit' && arg)
+      Object.assign(opts, {
+        style: 'unit',
+        unit: arg.slice(arg.indexOf('-') + 1),
+      });
     else if (tok === 'percent' || tok === '%') opts.style = 'percent';
     else if (stem === 'scale' && arg) scale = Number(arg) || 1;
     else if (stem === 'numbering-system' && arg) opts.numberingSystem = arg;
-    else if (UNIT_WIDTH[tok]) Object.assign(opts, { currencyDisplay: UNIT_WIDTH[tok][0], unitDisplay: UNIT_WIDTH[tok][1] });
+    else if (UNIT_WIDTH[tok])
+      Object.assign(opts, {
+        currencyDisplay: UNIT_WIDTH[tok][0],
+        unitDisplay: UNIT_WIDTH[tok][1],
+      });
     else if (SIGN[tok]) {
       const [display, currencySign] = SIGN[tok];
       if (display) opts.signDisplay = display as never;
       if (currencySign) opts.currencySign = currencySign as never;
-    }
-    else if (tok === 'group-off' || tok === ',_') opts.useGrouping = false;
-    else if (tok === 'group-min2' || tok === ',?') opts.useGrouping = 'min2' as never;
-    else if (tok === 'group-always' || tok === 'group-on-aligned') opts.useGrouping = 'always' as never;
-    else if (tok === 'compact-short' || tok === 'K') Object.assign(opts, { notation: 'compact', compactDisplay: 'short' });
-    else if (tok === 'compact-long' || tok === 'KK') Object.assign(opts, { notation: 'compact', compactDisplay: 'long' });
+    } else if (tok === 'group-off' || tok === ',_') opts.useGrouping = false;
+    else if (tok === 'group-min2' || tok === ',?')
+      opts.useGrouping = 'min2' as never;
+    else if (tok === 'group-always' || tok === 'group-on-aligned')
+      opts.useGrouping = 'always' as never;
+    else if (tok === 'compact-short' || tok === 'K')
+      Object.assign(opts, { notation: 'compact', compactDisplay: 'short' });
+    else if (tok === 'compact-long' || tok === 'KK')
+      Object.assign(opts, { notation: 'compact', compactDisplay: 'long' });
     else if (tok === 'scientific' || tok === 'engineering') opts.notation = tok;
-    else if (tok === 'precision-integer') Object.assign(opts, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    else if (tok === 'precision-integer')
+      Object.assign(opts, {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+      });
     else if ((m = /^\.(0*)(#*)([+*]?)$/.exec(tok))) {
       // .00 = exactly two, .0# = one or two, .00+ = at least two.
       Object.assign(opts, {
@@ -240,8 +304,12 @@ function parseNumberStyle(style: string): { opts: NumberOpts; scale: number } {
  * A finite number, or a numeric string kept as a string so `Intl.NumberFormat`
  * formats it exactly (money from a database stays exact past 2^53 and keeps `0.10`).
  */
-function toNumeric(value: unknown, scale: number): number | string | bigint | null {
-  if (typeof value === 'bigint') return scale === 1 ? value : Number(value) * scale;
+function toNumeric(
+  value: unknown,
+  scale: number,
+): number | string | bigint | null {
+  if (typeof value === 'bigint')
+    return scale === 1 ? value : Number(value) * scale;
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) return null;
     const n = value * scale;
@@ -269,14 +337,22 @@ export function formatNumber(
   value: unknown,
   lang: string,
   style: string | Intl.NumberFormatOptions = '',
-  defaults: FormatOptions = {}
+  defaults: FormatOptions = {},
 ): string {
-  const { opts, scale } = typeof style === 'string' ? parseNumberStyle(style) : { opts: { ...style } as NumberOpts, scale: 1 };
+  const { opts, scale } =
+    typeof style === 'string'
+      ? parseNumberStyle(style)
+      : { opts: { ...style } as NumberOpts, scale: 1 };
   const v = toNumeric(value, scale);
   if (v == null) return String(value);
   const ns = pick(defaults.numberingSystem, lang);
   if (ns && !opts.numberingSystem) opts.numberingSystem = ns;
-  const f = cachedFormat('n', lang, opts, () => new Intl.NumberFormat(normalizeLang(lang), opts));
+  const f = cachedFormat(
+    'n',
+    lang,
+    opts,
+    () => new Intl.NumberFormat(normalizeLang(lang), opts),
+  );
   // Strings are exact in engines that implement Intl.NumberFormat v3 (ES2023); older
   // engines coerce them to Number, which is what 3.0 always did.
   return f ? f.format(v as number) : String(value);
@@ -295,23 +371,68 @@ function parseDateSkeleton(skeleton: string): Intl.DateTimeFormatOptions {
     const text = n === 4 ? 'long' : n === 5 ? 'narrow' : 'short';
     const num = n === 2 ? '2-digit' : 'numeric';
     switch (ch) {
-      case 'G': o['era'] = text; break;
-      case 'y': case 'Y': case 'u': case 'U': o['year'] = n === 2 ? '2-digit' : 'numeric'; break;
-      case 'M': case 'L': o['month'] = n >= 3 ? text : num; break;
-      case 'd': o['day'] = num; break;
-      case 'E': o['weekday'] = text; break;
-      case 'c': case 'e': if (n >= 3) o['weekday'] = text; break;
-      case 'h': o['hour'] = num; o['hourCycle'] = 'h12'; break;
-      case 'K': o['hour'] = num; o['hourCycle'] = 'h11'; break;
-      case 'H': o['hour'] = num; o['hourCycle'] = 'h23'; break;
-      case 'k': o['hour'] = num; o['hourCycle'] = 'h24'; break;
-      case 'j': case 'J': case 'C': o['hour'] = num; break;
-      case 'm': o['minute'] = num; break;
-      case 's': o['second'] = num; break;
-      case 'S': o['fractionalSecondDigits'] = Math.min(n, 3); break;
-      case 'z': o['timeZoneName'] = n === 4 ? 'long' : 'short'; break;
-      case 'O': o['timeZoneName'] = n === 4 ? 'longOffset' : 'shortOffset'; break;
-      case 'v': o['timeZoneName'] = n === 4 ? 'longGeneric' : 'shortGeneric'; break;
+      case 'G':
+        o['era'] = text;
+        break;
+      case 'y':
+      case 'Y':
+      case 'u':
+      case 'U':
+        o['year'] = n === 2 ? '2-digit' : 'numeric';
+        break;
+      case 'M':
+      case 'L':
+        o['month'] = n >= 3 ? text : num;
+        break;
+      case 'd':
+        o['day'] = num;
+        break;
+      case 'E':
+        o['weekday'] = text;
+        break;
+      case 'c':
+      case 'e':
+        if (n >= 3) o['weekday'] = text;
+        break;
+      case 'h':
+        o['hour'] = num;
+        o['hourCycle'] = 'h12';
+        break;
+      case 'K':
+        o['hour'] = num;
+        o['hourCycle'] = 'h11';
+        break;
+      case 'H':
+        o['hour'] = num;
+        o['hourCycle'] = 'h23';
+        break;
+      case 'k':
+        o['hour'] = num;
+        o['hourCycle'] = 'h24';
+        break;
+      case 'j':
+      case 'J':
+      case 'C':
+        o['hour'] = num;
+        break;
+      case 'm':
+        o['minute'] = num;
+        break;
+      case 's':
+        o['second'] = num;
+        break;
+      case 'S':
+        o['fractionalSecondDigits'] = Math.min(n, 3);
+        break;
+      case 'z':
+        o['timeZoneName'] = n === 4 ? 'long' : 'short';
+        break;
+      case 'O':
+        o['timeZoneName'] = n === 4 ? 'longOffset' : 'shortOffset';
+        break;
+      case 'v':
+        o['timeZoneName'] = n === 4 ? 'longGeneric' : 'shortGeneric';
+        break;
     }
   }
   return o as Intl.DateTimeFormatOptions;
@@ -329,17 +450,25 @@ export function formatDate(
   lang: string,
   style: string | Intl.DateTimeFormatOptions = '',
   defaults: FormatOptions = {},
-  type: 'date' | 'time' = 'date'
+  type: 'date' | 'time' = 'date',
 ): string {
   // Only a Date or epoch milliseconds: `new Date(true)` is 1970, and a date-only string
   // is parsed as UTC midnight, which shows as the previous day west of Greenwich.
-  const d = value instanceof Date ? value : typeof value === 'number' ? new Date(value) : null;
+  const d =
+    value instanceof Date
+      ? value
+      : typeof value === 'number'
+        ? new Date(value)
+        : null;
   if (!d || Number.isNaN(d.getTime())) return String(value);
   let opts: Intl.DateTimeFormatOptions;
   if (typeof style !== 'string') opts = { ...style };
-  else if (style.startsWith('::')) opts = parseDateSkeleton(style.slice(2).trim());
+  else if (style.startsWith('::'))
+    opts = parseDateSkeleton(style.slice(2).trim());
   else {
-    const s = (DATE_STYLES.includes(style) ? style : 'medium') as Intl.DateTimeFormatOptions['dateStyle'];
+    const s = (
+      DATE_STYLES.includes(style) ? style : 'medium'
+    ) as Intl.DateTimeFormatOptions['dateStyle'];
     opts = type === 'date' ? { dateStyle: s } : { timeStyle: s };
   }
   const extra = opts as Record<string, unknown>;
@@ -348,7 +477,12 @@ export function formatDate(
   if (calendar && !extra['calendar']) extra['calendar'] = calendar;
   const ns = pick(defaults.numberingSystem, lang);
   if (ns && !extra['numberingSystem']) extra['numberingSystem'] = ns;
-  const f = cachedFormat('d', lang, opts, () => new Intl.DateTimeFormat(normalizeLang(lang), opts));
+  const f = cachedFormat(
+    'd',
+    lang,
+    opts,
+    () => new Intl.DateTimeFormat(normalizeLang(lang), opts),
+  );
   return f ? f.format(d) : String(value);
 }
 
@@ -364,10 +498,19 @@ export function formatDate(
 export function intlPluralResolver(
   count: number,
   locale: string,
-  type: 'cardinal' | 'ordinal' = 'cardinal'
+  type: 'cardinal' | 'ordinal' = 'cardinal',
 ): PluralCategory {
-  const rules = cachedFormat('p', locale, { type }, () => new Intl.PluralRules(normalizeLang(locale), { type }));
-  return rules ? (rules.select(count) as PluralCategory) : Math.abs(count) === 1 ? 'one' : 'other';
+  const rules = cachedFormat(
+    'p',
+    locale,
+    { type },
+    () => new Intl.PluralRules(normalizeLang(locale), { type }),
+  );
+  return rules
+    ? (rules.select(count) as PluralCategory)
+    : Math.abs(count) === 1
+      ? 'one'
+      : 'other';
 }
 
 // ---------------------------------------------------------------------------
@@ -383,11 +526,20 @@ type Formatter = Intl.NumberFormat | Intl.DateTimeFormat | Intl.PluralRules;
 const formatters = new Map<string, Formatter | null>();
 
 /** Builds formatters once per (kind, lang, options); `null` caches an invalid locale/option. */
-function cachedFormat<F extends Formatter>(kind: string, lang: string, opts: object, create: () => F): F | null {
+function cachedFormat<F extends Formatter>(
+  kind: string,
+  lang: string,
+  opts: object,
+  create: () => F,
+): F | null {
   const key = `${kind}|${lang}|${JSON.stringify(opts)}`;
   if (!formatters.has(key)) {
     let f: F | null = null;
-    try { f = create(); } catch { /* RangeError: invalid locale, currency, time zone or calendar */ }
+    try {
+      f = create();
+    } catch {
+      /* RangeError: invalid locale, currency, time zone or calendar */
+    }
     if (formatters.size >= MAX_FORMATTERS) formatters.clear();
     formatters.set(key, f);
   }
@@ -403,7 +555,21 @@ function normalizeLang(lang: string): string {
 // Direction and language resolution
 
 // Used only where Intl.Locale has no text info (Firefox before 2024, older Node).
-const RTL_LANGS = new Set(['ar', 'fa', 'he', 'iw', 'ur', 'ps', 'dv', 'ku', 'yi', 'ckb', 'sd', 'ug', 'syr']);
+const RTL_LANGS = new Set([
+  'ar',
+  'fa',
+  'he',
+  'iw',
+  'ur',
+  'ps',
+  'dv',
+  'ku',
+  'yi',
+  'ckb',
+  'sd',
+  'ug',
+  'syr',
+]);
 const RTL_SCRIPT = /[-_](Arab|Hebr|Thaa|Syrc|Nkoo|Adlm|Rohg)(?:$|[-_])/i;
 const LTR_SCRIPT = /[-_](Latn|Cyrl)(?:$|[-_])/i;
 
@@ -412,7 +578,10 @@ const LTR_SCRIPT = /[-_](Latn|Cyrl)(?:$|[-_])/i;
  * then `Intl.Locale` text info, then a built-in list of RTL languages.
  * @publicApi
  */
-export function getDirection(lang: string, overrides?: Record<string, 'ltr' | 'rtl'>): 'ltr' | 'rtl' {
+export function getDirection(
+  lang: string,
+  overrides?: Record<string, 'ltr' | 'rtl'>,
+): 'ltr' | 'rtl' {
   const base = lang.toLowerCase().split(/[-_]/)[0];
   const o = overrides?.[lang] ?? overrides?.[base];
   if (o) return o;
@@ -421,9 +590,13 @@ export function getDirection(lang: string, overrides?: Record<string, 'ltr' | 'r
       getTextInfo?: () => { direction?: string };
       textInfo?: { direction?: string };
     };
-    const info = typeof loc.getTextInfo === 'function' ? loc.getTextInfo() : loc.textInfo;
-    if (info?.direction === 'rtl' || info?.direction === 'ltr') return info.direction;
-  } catch { /* invalid tag: use the list */ }
+    const info =
+      typeof loc.getTextInfo === 'function' ? loc.getTextInfo() : loc.textInfo;
+    if (info?.direction === 'rtl' || info?.direction === 'ltr')
+      return info.direction;
+  } catch {
+    /* invalid tag: use the list */
+  }
   if (RTL_SCRIPT.test(lang)) return 'rtl';
   if (LTR_SCRIPT.test(lang)) return 'ltr';
   return RTL_LANGS.has(base) ? 'rtl' : 'ltr';
@@ -434,7 +607,11 @@ export function getDirection(lang: string, overrides?: Record<string, 'ltr' | 'r
  * else its base language when `allowBase` is true (`en-GB` -> `en`). `null` if neither.
  * @publicApi
  */
-export function resolveLang(supported: readonly string[], candidate: string, allowBase = true): string | null {
+export function resolveLang(
+  supported: readonly string[],
+  candidate: string,
+  allowBase = true,
+): string | null {
   if (!candidate) return null;
   const lc = candidate.toLowerCase().replace(/_/g, '-');
   const exact = supported.find((s) => s.toLowerCase() === lc);
@@ -448,7 +625,9 @@ export function resolveLang(supported: readonly string[], candidate: string, all
 // Pseudo-localization
 
 const PLAIN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const ACCENTED = Array.from('àƀçðéƒĝĥîĵķļɱñöþǫŕšţûṽŵẋýžÀƁÇÐÉƑĜĤÎĴĶĻṀÑÖÞǪŔŠŢÛṼŴẊÝŽ');
+const ACCENTED = Array.from(
+  'àƀçðéƒĝĥîĵķļɱñöþǫŕšţûṽŵẋýžÀƁÇÐÉƑĜĤÎĴĶĻṀÑÖÞǪŔŠŢÛṼŴẊÝŽ',
+);
 
 function accent(s: string): string {
   return s.replace(/[a-zA-Z]/g, (c) => ACCENTED[PLAIN.indexOf(c)]);
@@ -461,11 +640,13 @@ function accent(s: string): string {
 export function lookup(path: string, obj: unknown): unknown {
   return path
     .split('.')
-    .reduce((o: unknown, k: string) =>
-      o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k)
-        ? (o as Record<string, unknown>)[k]
-        : undefined,
-      obj);
+    .reduce(
+      (o: unknown, k: string) =>
+        o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k)
+          ? (o as Record<string, unknown>)[k]
+          : undefined,
+      obj,
+    );
 }
 
 /**
@@ -476,19 +657,24 @@ function replaceMessageBlocks(
   lang: string,
   params: Record<string, unknown>,
   pluralResolver: PluralResolver,
-  fo: ResolvedOptions
+  fo: ResolvedOptions,
 ): string {
   let i = 0;
   let out = '';
-  const recurse = (body: string) => replaceMessageBlocks(body, lang, params, pluralResolver, fo);
+  const recurse = (body: string) =>
+    replaceMessageBlocks(body, lang, params, pluralResolver, fo);
 
   while (i < s.length) {
     const start = s.indexOf('{', i);
-    if (start === -1) { out += s.slice(i); break; }
+    if (start === -1) {
+      out += s.slice(i);
+      break;
+    }
     out += s.slice(i, start);
 
     // Try to match the prefix "{arg, plural|select|selectordinal,"
-    const prefixMatch = /\{([a-zA-Z_][a-zA-Z0-9_.-]*),\s*(plural|select|selectordinal),\s*/y;
+    const prefixMatch =
+      /\{([a-zA-Z_][a-zA-Z0-9_.-]*),\s*(plural|select|selectordinal),\s*/y;
     prefixMatch.lastIndex = start;
     const m = prefixMatch.exec(s);
     if (!m) {
@@ -532,7 +718,11 @@ function replaceMessageBlocks(
         }
 
         const shifted = n - offset;
-        const category = pluralResolver(shifted, lang, keyword === 'plural' ? 'cardinal' : 'ordinal');
+        const category = pluralResolver(
+          shifted,
+          lang,
+          keyword === 'plural' ? 'cardinal' : 'ordinal',
+        );
         const match = options[category] ?? options['other'] ?? '';
         out += replaceHash(recurse(match), shifted, lang, fo);
       } else {
@@ -554,7 +744,12 @@ function replaceMessageBlocks(
  * `#` is the plural count, formatted for the locale like `{n, number}` (1,234 / 1.234).
  * It is part of the translated sentence, so it is never bidi-isolated.
  */
-function replaceHash(s: string, n: number, lang: string, fo: ResolvedOptions): string {
+function replaceHash(
+  s: string,
+  n: number,
+  lang: string,
+  fo: ResolvedOptions,
+): string {
   return s.includes('#') ? s.replace(/#/g, formatNumber(n, lang, '', fo)) : s;
 }
 
@@ -565,7 +760,10 @@ function replaceHash(s: string, n: number, lang: string, fo: ResolvedOptions): s
  * `Object.prototype` member name (e.g. "constructor") can never resolve to an
  * inherited function instead of `undefined`.
  */
-function parsePluralBody(body: string): { offset: number; map: Record<string, string> } {
+function parsePluralBody(body: string): {
+  offset: number;
+  map: Record<string, string>;
+} {
   const map: Record<string, string> = Object.create(null);
   const offsetMatch = /^\s*offset:\s*(\d+)\s*/.exec(body);
   const offset = offsetMatch ? Number(offsetMatch[1]) : 0;

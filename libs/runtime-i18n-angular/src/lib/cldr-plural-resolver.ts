@@ -1,4 +1,7 @@
-import { intlPluralResolver, type PluralResolver } from '@ngx-runtime-i18n/core';
+import {
+  intlPluralResolver,
+  type PluralResolver,
+} from '@ngx-runtime-i18n/core';
 
 /**
  * The {@link PluralResolver} `provideRuntimeI18n()` installs: core's `Intl.PluralRules`

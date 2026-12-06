@@ -1,7 +1,6 @@
 // Pin a zone that is not Asia/Dubai, so time-zone tests prove the option works.
 process.env.TZ = 'America/New_York';
 
-
 export default {
   displayName: 'runtime-i18n',
   preset: '../../jest.preset.js',

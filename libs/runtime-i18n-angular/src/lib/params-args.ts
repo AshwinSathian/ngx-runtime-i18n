@@ -1,4 +1,8 @@
-import type { FormatOptions, TranslationKey, TranslationParams } from '@ngx-runtime-i18n/core';
+import type {
+  FormatOptions,
+  TranslationKey,
+  TranslationParams,
+} from '@ngx-runtime-i18n/core';
 
 /**
  * Per-call overrides for `t()`: format in another language, or override the time zone,

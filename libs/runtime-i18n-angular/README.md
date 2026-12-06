@@ -76,7 +76,7 @@ export const appConfig: ApplicationConfig = {
           cacheKeyPrefix: '@ngx-runtime-i18n:catalog:',
           preferNavigatorBase: true,
         },
-      }
+      },
     ),
   ],
 };
@@ -201,12 +201,7 @@ import { provideServerRendering, withRoutes } from '@angular/ssr';
 import { provideRuntimeI18nSsr, type RuntimeI18nSsrSnapshot } from '@ngx-runtime-i18n/angular';
 
 const serverConfig: ApplicationConfig = {
-  providers: [
-    provideServerRendering(withRoutes(serverRoutes)),
-    provideRuntimeI18nSsr(
-      () => inject(REQUEST_CONTEXT, { optional: true }) as RuntimeI18nSsrSnapshot | null
-    ),
-  ],
+  providers: [provideServerRendering(withRoutes(serverRoutes)), provideRuntimeI18nSsr(() => inject(REQUEST_CONTEXT, { optional: true }) as RuntimeI18nSsrSnapshot | null)],
 };
 ```
 
@@ -228,7 +223,25 @@ Use the same `provideRuntimeI18n(...)` on both server and client app bootstraps.
 - **`config.fallbacks?: string[]`**: ordered fallback catalog chain before the default.
 - **`config.supported: string[]`**: allowed languages (authoritative list).
 - **`config.fetchCatalog(lang, signal?, scope?)`**: async catalog loader (should be idempotent; honor `AbortSignal`). `scope` is set when loading a route-scoped catalog registered via `withI18nScope()` — branch on it to build the scoped URL (see [Route-Scoped Catalogs](#route-scoped-catalogs)).
-- **`config.onMissingKey?: (key) => string`**: transform missing keys (dev‑only suggestion: return the key).
+- **`config.onMissingKey?: (key, { lang, scope, params }) => string`**: value for missing keys. Never throw from it; it runs during rendering. A production reporter batches and sends:
+  ```ts
+  const missing = new Set<string>();
+  const flush = () => {
+    if (!missing.size) return;
+    navigator.sendBeacon('/api/i18n/missing', JSON.stringify([...missing]));
+    missing.clear();
+  };
+  setInterval(flush, 30_000);
+  addEventListener('pagehide', flush);
+  // config:
+  onMissingKey: (key, { lang, scope }) => {
+    missing.add(`${lang}|${scope ?? ''}|${key}`);
+    return key;
+  },
+  ```
+- **`config.timeZone?`**, **`config.calendar?`**, **`config.numberingSystem?`**: formatting defaults for dates and numbers (`'Asia/Dubai'`, `{ ar: 'islamic-umalqura' }`, `{ ar: 'latn' }`).
+- **`config.isolateParams?`**: wrap interpolated values in U+2068/U+2069 for bidi-safe Arabic text (default `false`).
+- **`config.directions?`**: per-language `'ltr' | 'rtl'` overrides.
 
 **`localeLoaders`**: map of language to dynamic imports of Angular locale data (enables localized pipes).  
 **`options.autoDetect`**: on first boot, resolves as persisted → navigator → default.  
@@ -236,11 +249,16 @@ Use the same `provideRuntimeI18n(...)` on both server and client app bootstraps.
 **`options.cacheMode`**: `'none' | 'memory' | 'storage'` for catalog caching strategy (default: `'memory'`).  
 **`options.cacheKeyPrefix`**: storage prefix when `cacheMode === 'storage'`.  
 **`options.preferNavigatorBase`**: map `en-GB` → `en` if `en` is in `supported`.  
+**`options.syncDocumentLang`**: write `lang` and `dir` on `<html>` (server render, then after stability and on each switch). Default `true`.  
+**`options.catalogVersion`**: with `cacheMode: 'storage'`, catalogs stored under another version are deleted, never served. Put the tenant in `cacheKeyPrefix` too.  
+**`options.pseudoLocales`**: accept `en-XA` and `ar-XB` in `setLang()` (QA builds only).  
 **`stateKeyPrefix`**: advanced, customize TransferState keys if you embed multiple i18n instances.
 
 ### Services & Pipe
 
-- **`I18nService`**: signals‑first, `lang()`, `ready()`, `t(key, params?)`, `setLang(lang)`
+- **`I18nService`**: signals‑first, `lang()`, `dir()`, `ready()`, `t(key, params?, options?)`, `setLang(lang)`, `formatNumber()`, `formatMoney()`, `formatDate()`
+- **`I18nNumberPipe`**, **`I18nMoneyPipe`**, **`I18nDatePipe`**: `{{ amount | i18nMoney:'AED' }}`, `{{ at | i18nDate:'::Hm' }}`. Use these instead of Angular's `DecimalPipe`/`CurrencyPipe`/`DatePipe`, which read `LOCALE_ID` once at bootstrap and ignore runtime switches.
+- **`provideRuntimeI18nDirectionality()`** from `@ngx-runtime-i18n/angular/cdk`: a CDK `Directionality` that follows the language, so overlays opened after switching to Arabic are mirrored. Needs `@angular/cdk` (optional peer).
 - **`I18nCompatService`**: RxJS equivalent for non‑signals codebases
 - **`I18nPipe`**: `{{ 'path' | i18n:{...} }}` (pure=false; listens to `lang` only)
 
@@ -259,7 +277,7 @@ Use the same `provideRuntimeI18n(...)` on both server and client app bootstraps.
 
 Use `withI18nScope()` to load feature-specific translation catalogs only when a route activates, and unload them when it is destroyed.
 
-**Contract:** loading scope `'checkout'` for the active language calls `fetchCatalog(lang, signal, 'checkout')` — the same `fetchCatalog` used for global catalogs, just with the third argument set. Your implementation decides the URL shape, e.g. `scope ? `/i18n/${scope}/${lang}.json` : `/i18n/${lang}.json``.
+**Contract:** loading scope `'checkout'` for the active language calls `fetchCatalog(lang, signal, 'checkout')` — the same `fetchCatalog` used for global catalogs, just with the third argument set. Your implementation decides the URL shape, e.g. `scope ? `/i18n/${scope}/${lang}.json`:`/i18n/${lang}.json``.
 
 ```ts
 // In your route definition:

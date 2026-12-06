@@ -35,22 +35,22 @@ Smaller decisions made the same way:
 
 ## Verification of the review (commit `b31334b`)
 
-| Gap | Present | Evidence | Notes |
-| --- | --- | --- | --- |
-| G1 lang/dir | yes | no `documentElement`/`setAttribute` anywhere in `libs/` | `I18nService` has no `dir` |
-| G2 bidi isolation | yes | `icu.ts:49-52` interpolates `String(v)` | |
-| G3 time zone | yes | `icu.ts:121` builds options with only `dateStyle`/`timeStyle` | |
-| G4 skeletons/calendar | yes | `icu.ts:120` accepts only `short|medium|long|full` | `-u-ca-` in the lang tag already works through Intl, untested |
-| G5 exact strings | yes | `icu.ts:104` `Number(String(value))` | |
-| G6 number options | yes | `icu.ts:107-112` only `integer`, `percent`, `::currency/X` | `ExtractParams` types number args as `number` (`types.ts:136`) |
-| G7 plurals | yes, worse than reported | `icu.ts:222-224` English fallback; `cldr-plural-resolver.ts:23` needs locale data | `selectordinal` resolved with cardinal rules in both places |
-| G8 translator in core | yes | fallback chain `i18n.service.ts:521`, scopes `:221`, missing keys `:236` | |
-| G9 locale-reactive pipes | yes | only `I18nPipe` exists | |
-| G10 overlays | yes | no merge helper in core | |
-| G11 cache safety | yes | storage key is `${prefix}${lang}` (`i18n.service.ts:484, 506`) | |
-| G12 pseudo-locale | yes | devtools only emits events (`devtools/i18n-devtools.ts`) | |
-| G13 missing-key context | yes | `icu.ts:28`, `types.ts:51` take the key only | |
-| G14 Angular 23 | not released | `npm view @angular/core dist-tags`: latest `22.3.2`, next `22.4.0-next.0` (2026-12-07) | range stays `>=16 <23` |
+| Gap                      | Present                  | Evidence                                                                               | Notes                                                          |
+| ------------------------ | ------------------------ | -------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ---- | ----- | ------------------------------------------------------------- |
+| G1 lang/dir              | yes                      | no `documentElement`/`setAttribute` anywhere in `libs/`                                | `I18nService` has no `dir`                                     |
+| G2 bidi isolation        | yes                      | `icu.ts:49-52` interpolates `String(v)`                                                |                                                                |
+| G3 time zone             | yes                      | `icu.ts:121` builds options with only `dateStyle`/`timeStyle`                          |                                                                |
+| G4 skeletons/calendar    | yes                      | `icu.ts:120` accepts only `short                                                       | medium                                                         | long | full` | `-u-ca-` in the lang tag already works through Intl, untested |
+| G5 exact strings         | yes                      | `icu.ts:104` `Number(String(value))`                                                   |                                                                |
+| G6 number options        | yes                      | `icu.ts:107-112` only `integer`, `percent`, `::currency/X`                             | `ExtractParams` types number args as `number` (`types.ts:136`) |
+| G7 plurals               | yes, worse than reported | `icu.ts:222-224` English fallback; `cldr-plural-resolver.ts:23` needs locale data      | `selectordinal` resolved with cardinal rules in both places    |
+| G8 translator in core    | yes                      | fallback chain `i18n.service.ts:521`, scopes `:221`, missing keys `:236`               |                                                                |
+| G9 locale-reactive pipes | yes                      | only `I18nPipe` exists                                                                 |                                                                |
+| G10 overlays             | yes                      | no merge helper in core                                                                |                                                                |
+| G11 cache safety         | yes                      | storage key is `${prefix}${lang}` (`i18n.service.ts:484, 506`)                         |                                                                |
+| G12 pseudo-locale        | yes                      | devtools only emits events (`devtools/i18n-devtools.ts`)                               |                                                                |
+| G13 missing-key context  | yes                      | `icu.ts:28`, `types.ts:51` take the key only                                           |                                                                |
+| G14 Angular 23           | not released             | `npm view @angular/core dist-tags`: latest `22.3.2`, next `22.4.0-next.0` (2026-12-07) | range stays `>=16 <23`                                         |
 
 Extra findings: Node 24 (ICU 78) formats `ar` numbers with Latin digits by default while older browser ICU data uses Arabic-Indic, so the `numberingSystem` default (G6) is what makes output consistent across server and browsers.
 
@@ -65,6 +65,7 @@ Extra findings: Node 24 (ICU 78) formats `ar` numbers with Latin digits by defau
 ## Slices
 
 ### Slice 1 — core formatting (G3, G4, G5, G6, G7, G13, G2)
+
 - [ ] `PluralResolver` third arg; default `Intl.PluralRules` cardinal/ordinal resolver in core.
 - [ ] `FormatOptions { timeZone, calendar, numberingSystem, isolate }` threaded into `formatIcu` (new optional 7th argument).
 - [ ] String numbers formatted exactly; number skeleton parser; date skeleton parser.
@@ -75,29 +76,35 @@ Extra findings: Node 24 (ICU 78) formats `ar` numbers with Latin digits by defau
 - Tests: tables per language, exact code points, cache non-collision, TZ, Hijri, Arabic plurals, English ordinals.
 
 ### Slice 2 — `createTranslator` (G8, G13, G12)
+
 - [ ] `createTranslator(config)` with fallback chain, scopes, missing-key context, pseudo-locales.
 - [ ] Node-only spec (`@jest-environment node`) rendering Arabic with no Angular import.
 
 ### Slice 3 — Angular service on the translator (G1, G8, G7, G11, G12, G13)
+
 - [ ] `I18nService.t` delegates to the translator; `t(key, params, opts)`.
 - [ ] `dir` signal; `lang`/`dir` written on the document at the same point `_lang` is set (server render and after the first stable on the client).
 - [ ] Default plural resolver: core's Intl resolver; `createCldrPluralResolver` returns it.
 - [ ] `catalogVersion`, `pseudoLocales`, `syncDocumentLang` options.
 
 ### Slice 4 — Angular extras (G9, G1 CDK, G10)
+
 - [ ] `I18nNumberPipe`, `I18nDatePipe`, `I18nMoneyPipe` (impure, memoised by input + lang).
 - [ ] `@ngx-runtime-i18n/angular/cdk`: `provideRuntimeI18nDirectionality()`; overlay mirror test.
 - [ ] `mergeCatalogs` in core (rejects `__proto__`, `constructor`, `prototype`).
 
 ### Slice 5 — demos and e2e
+
 - [ ] `ar` catalogs in both demos with the payroll panel (isolation, Dubai time, Hijri, accounting deduction, plurals 0/1/2/3/11/100).
 - [ ] Playwright: switch en → ar, assert `html[lang]`, `html[dir]`, one mirrored element, in CSR and SSR.
 
 ### Slice 6 — docs
+
 - [ ] README + package READMEs, site docs (core, angular, icu-lite).
 - [ ] Recipes: RTL with CDK, money as strings, time zones, Hijri dates, tenant overlays and cache keys, NestJS server.
 
 ### Slice 7 — release prep
+
 - [ ] Bump core/angular to 3.1.0, CHANGELOG with "Upgrading from 3.0", `npm pack --dry-run` both, bundle size before/after.
 
 ## Not verified

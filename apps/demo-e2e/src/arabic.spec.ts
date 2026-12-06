@@ -11,12 +11,16 @@ async function startX(page: Page, id: string) {
 
 test.use({ locale: 'en-US', timezoneId: 'America/New_York' });
 
-test('switching to Arabic flips lang and dir, mirrors layout and formats payroll values', async ({ page }) => {
+test('switching to Arabic flips lang and dir, mirrors layout and formats payroll values', async ({
+  page,
+}) => {
   await page.goto('/');
   await expect(page.locator('h1')).toHaveText(`Hello, ${FSI}Ashwin${PDI}!`);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
-  expect(await startX(page, 'mirror-start')).toBeLessThan(await startX(page, 'mirror-end'));
+  expect(await startX(page, 'mirror-start')).toBeLessThan(
+    await startX(page, 'mirror-end'),
+  );
 
   await page.getByRole('button', { name: /Arabic/ }).click();
 
@@ -24,9 +28,13 @@ test('switching to Arabic flips lang and dir, mirrors layout and formats payroll
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('h1')).toHaveText(`مرحبًا، ${FSI}Ashwin${PDI}!`);
   // In RTL the inline-start item sits on the right.
-  expect(await startX(page, 'mirror-start')).toBeGreaterThan(await startX(page, 'mirror-end'));
+  expect(await startX(page, 'mirror-start')).toBeGreaterThan(
+    await startX(page, 'mirror-end'),
+  );
 
-  await expect(page.getByTestId('employee')).toContainText(`${FSI}EA-0001${PDI}`);
+  await expect(page.getByTestId('employee')).toContainText(
+    `${FSI}EA-0001${PDI}`,
+  );
   // 04:30 UTC is 08:30 in Dubai, though the browser is in New York.
   await expect(page.getByTestId('punch')).toContainText('8:30');
   await expect(page.getByTestId('hijri')).toContainText('رمضان');

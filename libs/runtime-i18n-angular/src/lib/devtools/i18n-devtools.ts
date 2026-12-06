@@ -27,20 +27,33 @@ export class I18nDevtools {
 
     // Patch the service's t() to intercept calls in dev mode
     const original = this.service.t.bind(this.service);
-    (this.service as unknown as Record<string, unknown>)['t'] = <K extends string>(
+    (this.service as unknown as Record<string, unknown>)['t'] = <
+      K extends string,
+    >(
       key: K,
       ...args: unknown[]
     ): string => {
       this.callCount++;
       // Forward every argument: t() takes per-call options after the params.
-      const result = (original as (k: string, ...a: unknown[]) => string)(key, ...args);
+      const result = (original as (k: string, ...a: unknown[]) => string)(
+        key,
+        ...args,
+      );
       if (result === key) {
         this.missingKeys.push(key);
-        this.emit({ type: 'ngx-i18n:missing', payload: { key, lang: this.service.lang() } });
+        this.emit({
+          type: 'ngx-i18n:missing',
+          payload: { key, lang: this.service.lang() },
+        });
       }
       this.emit({
         type: 'ngx-i18n:translation',
-        payload: { key, result, lang: this.service.lang(), callCount: this.callCount },
+        payload: {
+          key,
+          result,
+          lang: this.service.lang(),
+          callCount: this.callCount,
+        },
       });
       return result;
     };
@@ -64,7 +77,10 @@ export class I18nDevtools {
       // content script, and a wildcard '*' origin would also leak translation
       // payloads (which may carry interpolated user data) to any cross-origin
       // iframe embedding this page.
-      window.postMessage({ source: 'ngx-runtime-i18n-devtools', ...event }, window.location.origin);
+      window.postMessage(
+        { source: 'ngx-runtime-i18n-devtools', ...event },
+        window.location.origin,
+      );
     } catch {
       // Ignore serialization errors
     }

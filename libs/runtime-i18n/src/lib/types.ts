@@ -42,7 +42,11 @@ export interface RuntimeI18nConfig {
    *   (see `@ngx-runtime-i18n/angular`); build the scoped URL yourself, e.g.
    *   `scope ? `/i18n/${scope}/${lang}.json` : `/i18n/${lang}.json``.
    */
-  fetchCatalog: (lang: string, signal?: AbortSignal, scope?: string) => Promise<Catalog>;
+  fetchCatalog: (
+    lang: string,
+    signal?: AbortSignal,
+    scope?: string,
+  ) => Promise<Catalog>;
 
   /**
    * Missing key handler. When omitted, the key itself is returned (useful in dev).
@@ -110,7 +114,10 @@ export interface MissingKeyContext {
 }
 
 /** @publicApi */
-export type MissingKeyHandler = (key: string, context: MissingKeyContext) => string;
+export type MissingKeyHandler = (
+  key: string,
+  context: MissingKeyContext,
+) => string;
 
 /**
  * Module-augmentation hook for typed translation keys.
@@ -128,8 +135,9 @@ export type MissingKeyHandler = (key: string, context: MissingKeyContext) => str
 export interface I18nSchema {}
 
 /** @internal */
-export type ActiveCatalogType =
-  I18nSchema extends { translations: infer T } ? T : Record<string, unknown>;
+export type ActiveCatalogType = I18nSchema extends { translations: infer T }
+  ? T
+  : Record<string, unknown>;
 
 /** Depth guard for recursive type — prevents TypeScript slowdown on large catalogs. @internal */
 type Prev = [never, 0, 1, 2, 3, 4, ...0[]];
@@ -139,10 +147,9 @@ type Prev = [never, 0, 1, 2, 3, 4, ...0[]];
  * Depth cap prevents compile-time slowdown at 2000+ keys (i18next issue #1914).
  * @publicApi
  */
-export type DeepKeys<T, Depth extends number = 4> =
-  [Depth] extends [never]
-    ? never
-    : T extends Record<string, unknown>
+export type DeepKeys<T, Depth extends number = 4> = [Depth] extends [never]
+  ? never
+  : T extends Record<string, unknown>
     ? {
         [K in keyof T & string]:
           | K
@@ -156,12 +163,11 @@ export type DeepKeys<T, Depth extends number = 4> =
  * The union of valid translation keys, or `string` when no schema is provided (backward compat).
  * @publicApi
  */
-export type TranslationKey =
-  I18nSchema extends { translations: infer T }
-    ? T extends Record<string, unknown>
-      ? DeepKeys<T>
-      : string
-    : string;
+export type TranslationKey = I18nSchema extends { translations: infer T }
+  ? T extends Record<string, unknown>
+    ? DeepKeys<T>
+    : string
+  : string;
 
 /**
  * Splits `S` at the `}` that balances the block's opening `{` (already consumed
@@ -169,36 +175,50 @@ export type TranslationKey =
  * Returns `[Token, Rest]` once `depth` closes back to 0, else `never`.
  * @internal
  */
-type SplitBalanced<S extends string, Depth extends unknown[] = [], Token extends string = ''> =
-  S extends `${infer Ch}${infer Rest}`
-    ? Ch extends '{'
-      ? SplitBalanced<Rest, [...Depth, 0], `${Token}${Ch}`>
-      : Ch extends '}'
+type SplitBalanced<
+  S extends string,
+  Depth extends unknown[] = [],
+  Token extends string = '',
+> = S extends `${infer Ch}${infer Rest}`
+  ? Ch extends '{'
+    ? SplitBalanced<Rest, [...Depth, 0], `${Token}${Ch}`>
+    : Ch extends '}'
       ? Depth extends [unknown, ...infer DepthRest]
         ? SplitBalanced<Rest, DepthRest, `${Token}${Ch}`>
         : [Token, Rest]
       : SplitBalanced<Rest, Depth, `${Token}${Ch}`>
-    : never;
+  : never;
 
 /** Whitespace the runtime scanner's `\s*` accepts in practice. @internal */
 type Whitespace = ' ' | '\t' | '\n' | '\r';
 
 /** Strips leading whitespace, mirroring the runtime scanner's `\s*` after each comma. @internal */
-type TrimLeft<S extends string> = S extends `${Whitespace}${infer Rest}` ? TrimLeft<Rest> : S;
+type TrimLeft<S extends string> = S extends `${Whitespace}${infer Rest}`
+  ? TrimLeft<Rest>
+  : S;
 
 /** Strips trailing whitespace, mirroring the `\s*` before an argument's closing brace. @internal */
-type TrimRight<S extends string> = S extends `${infer Rest}${Whitespace}` ? TrimRight<Rest> : S;
+type TrimRight<S extends string> = S extends `${infer Rest}${Whitespace}`
+  ? TrimRight<Rest>
+  : S;
 
 /** The ICU keyword after an argument's first comma, with any `, style` dropped. @internal */
-type ArgKeyword<S extends string> = TrimRight<S extends `${infer Keyword},${string}` ? Keyword : S>;
+type ArgKeyword<S extends string> = TrimRight<
+  S extends `${infer Keyword},${string}` ? Keyword : S
+>;
 
 /** Param type for an ICU argument keyword; `unknown` means "not a known keyword". @internal */
-type ArgType<Keyword extends string> =
-  Keyword extends 'plural' | 'selectordinal' ? number
-  : Keyword extends 'number' ? number | string
-  : Keyword extends 'select' ? string | number
-  : Keyword extends 'date' | 'time' ? Date | number
-  : unknown;
+type ArgType<Keyword extends string> = Keyword extends
+  | 'plural'
+  | 'selectordinal'
+  ? number
+  : Keyword extends 'number'
+    ? number | string
+    : Keyword extends 'select'
+      ? string | number
+      : Keyword extends 'date' | 'time'
+        ? Date | number
+        : unknown;
 
 /**
  * Extracts interpolation param names from an ICU message string literal.
@@ -212,22 +232,26 @@ type ArgType<Keyword extends string> =
  */
 export type ExtractParams<S extends string> =
   S extends `${string}{${infer AfterBrace}`
-    ? SplitBalanced<AfterBrace> extends [infer Token extends string, infer Rest extends string]
+    ? SplitBalanced<AfterBrace> extends [
+        infer Token extends string,
+        infer Rest extends string,
+      ]
       ? Token extends `${infer Arg},${infer AfterComma}`
         ? unknown extends ArgType<ArgKeyword<TrimLeft<AfterComma>>>
           ? { [K in Token]: string | number } & ExtractParams<Rest>
-          : { [K in Arg]: ArgType<ArgKeyword<TrimLeft<AfterComma>>> } & ExtractParams<Rest>
+          : {
+              [K in Arg]: ArgType<ArgKeyword<TrimLeft<AfterComma>>>;
+            } & ExtractParams<Rest>
         : { [K in Token]: string | number } & ExtractParams<Rest>
       : Record<never, never>
     : Record<never, never>;
 
 /** @internal */
-type ResolveValue<T, P extends string> =
-  P extends `${infer K}.${infer Rest}`
-    ? K extends keyof T
-      ? ResolveValue<T[K], Rest>
-      : never
-    : P extends keyof T
+type ResolveValue<T, P extends string> = P extends `${infer K}.${infer Rest}`
+  ? K extends keyof T
+    ? ResolveValue<T[K], Rest>
+    : never
+  : P extends keyof T
     ? T[P]
     : never;
 
@@ -236,16 +260,17 @@ type ResolveValue<T, P extends string> =
  * Falls back to Record<string, unknown> when no schema or when value is not a string literal.
  * @publicApi
  */
-export type TranslationParams<K extends TranslationKey> =
-  I18nSchema extends { translations: infer Cat }
-    ? Cat extends Record<string, unknown>
-      ? K extends string
-        ? ResolveValue<Cat, K> extends string
-          ? ExtractParams<ResolveValue<Cat, K>>
-          : Record<string, unknown>
+export type TranslationParams<K extends TranslationKey> = I18nSchema extends {
+  translations: infer Cat;
+}
+  ? Cat extends Record<string, unknown>
+    ? K extends string
+      ? ResolveValue<Cat, K> extends string
+        ? ExtractParams<ResolveValue<Cat, K>>
         : Record<string, unknown>
       : Record<string, unknown>
-    : Record<string, unknown>;
+    : Record<string, unknown>
+  : Record<string, unknown>;
 
 /**
  * CLDR plural categories per Unicode TR35.
@@ -262,5 +287,5 @@ export type PluralCategory = 'zero' | 'one' | 'two' | 'few' | 'many' | 'other';
 export type PluralResolver = (
   count: number,
   locale: string,
-  type?: 'cardinal' | 'ordinal'
+  type?: 'cardinal' | 'ordinal',
 ) => PluralCategory;

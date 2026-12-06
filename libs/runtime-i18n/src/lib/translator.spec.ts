@@ -14,7 +14,8 @@ const en = {
     title: 'Payslip for {name}',
     days: '{n, plural, one {# day} other {# days}}',
     net: 'Net pay: {amount, number, ::currency/AED .00}',
-    deduction: 'Deduction {amount, number, ::currency/AED sign-accounting unit-width-iso-code .00}',
+    deduction:
+      'Deduction {amount, number, ::currency/AED sign-accounting unit-width-iso-code .00}',
     punch: 'Clocked in at {at, time, short}',
   },
   onlyEnglish: 'English only',
@@ -41,7 +42,9 @@ describe('createTranslator (Node, no Angular)', () => {
   });
 
   it('renders Arabic with six plural categories', () => {
-    expect([0, 1, 2, 3, 11, 100].map((n) => i18n.t('payslip.days', { n }, 'ar'))).toEqual([
+    expect(
+      [0, 1, 2, 3, 11, 100].map((n) => i18n.t('payslip.days', { n }, 'ar')),
+    ).toEqual([
       'لا أيام',
       'يوم واحد',
       'يومان',
@@ -49,28 +52,42 @@ describe('createTranslator (Node, no Angular)', () => {
       '11 يومًا',
       '100 يوم',
     ]);
-    expect(i18n.t('payslip.title', { name: 'Lina' }, 'ar')).toBe('كشف راتب Lina');
+    expect(i18n.t('payslip.title', { name: 'Lina' }, 'ar')).toBe(
+      'كشف راتب Lina',
+    );
   });
 
   it('falls back to defaultLang per key, and resolves regional tags', () => {
     expect(i18n.t('onlyEnglish', {}, 'ar')).toBe('English only');
-    expect(i18n.t('payslip.title', { name: 'Lina' }, 'ar-AE')).toBe('كشف راتب Lina');
+    expect(i18n.t('payslip.title', { name: 'Lina' }, 'ar-AE')).toBe(
+      'كشف راتب Lina',
+    );
     expect(i18n.fallbackChain('ar-AE')).toEqual(['ar', 'en']);
   });
 
   it('formats money strings exactly and times in the configured zone', () => {
-    expect(i18n.t('payslip.net', { amount: '12345678901234567.89' }).replace(/[\u00a0\u202f]/g, ' ')).toBe('Net pay: AED 12,345,678,901,234,567.89');
+    expect(
+      i18n
+        .t('payslip.net', { amount: '12345678901234567.89' })
+        .replace(/[\u00a0\u202f]/g, ' '),
+    ).toBe('Net pay: AED 12,345,678,901,234,567.89');
     const punch = new Date(Date.UTC(2026, 2, 1, 4, 30));
-    expect(i18n.t('payslip.punch', { at: punch }).replace(/[\u00a0\u202f]/g, ' ')).toBe('Clocked in at 8:30 AM');
+    expect(
+      i18n.t('payslip.punch', { at: punch }).replace(/[\u00a0\u202f]/g, ' '),
+    ).toBe('Clocked in at 8:30 AM');
   });
 
   it('takes per-call overrides', () => {
     const punch = new Date(Date.UTC(2026, 2, 1, 4, 30));
     const out = i18n.t('payslip.punch', { at: punch }, { timeZone: 'UTC' });
     expect(out.replace(/[\u00a0\u202f]/g, ' ')).toBe('Clocked in at 4:30 AM');
-    expect(i18n.t('payslip.title', { name: 'EA-0001' }, { lang: 'ar', isolateParams: true })).toBe(
-      `كشف راتب ${FSI}EA-0001${PDI}`
-    );
+    expect(
+      i18n.t(
+        'payslip.title',
+        { name: 'EA-0001' },
+        { lang: 'ar', isolateParams: true },
+      ),
+    ).toBe(`كشف راتب ${FSI}EA-0001${PDI}`);
   });
 
   it('searches scopes first, most recent first, and reports missing keys with context', () => {
@@ -85,13 +102,18 @@ describe('createTranslator (Node, no Angular)', () => {
     });
     const scopes = [
       { name: 'payroll', catalogs: { en: { a: 'payroll' } } },
-      { name: 'admin', catalogs: new Map([['en', { a: 'admin', b: 'admin-b' }]]) },
+      {
+        name: 'admin',
+        catalogs: new Map([['en', { a: 'admin', b: 'admin-b' }]]),
+      },
     ];
     expect(t.t('a', {}, { scopes })).toBe('payroll');
     expect(t.t('b', {}, { scopes })).toBe('admin-b');
     expect(t.t('a')).toBe('base');
     expect(t.t('zzz', { x: 1 }, { lang: 'ar', scopes })).toBe('?zzz');
-    expect(seen).toEqual([['zzz', { lang: 'ar', scope: 'payroll', params: { x: 1 } }]]);
+    expect(seen).toEqual([
+      ['zzz', { lang: 'ar', scope: 'payroll', params: { x: 1 } }],
+    ]);
   });
 
   it('reads a Map live', () => {
@@ -106,19 +128,34 @@ describe('createTranslator (Node, no Angular)', () => {
   it('reports direction', () => {
     expect(i18n.dir('ar')).toBe('rtl');
     expect(i18n.dir('en')).toBe('ltr');
-    expect(createTranslator({ catalogs: {}, defaultLang: 'en', directions: { ar: 'ltr' } }).dir('ar-AE')).toBe('ltr');
+    expect(
+      createTranslator({
+        catalogs: {},
+        defaultLang: 'en',
+        directions: { ar: 'ltr' },
+      }).dir('ar-AE'),
+    ).toBe('ltr');
   });
 });
 
 describe('pseudo-locales (G12)', () => {
-  const t = createTranslator({ catalogs: { en: { hi: 'Hello {name}, {n, plural, one {# day} other {# days}}' } }, defaultLang: 'en', supported: ['en'], pseudoLocales: true });
+  const t = createTranslator({
+    catalogs: {
+      en: { hi: 'Hello {name}, {n, plural, one {# day} other {# days}}' },
+    },
+    defaultLang: 'en',
+    supported: ['en'],
+    pseudoLocales: true,
+  });
 
   it('accents and lengthens en-XA from the default catalog, keeping values', () => {
     const out = t.t('hi', { name: 'Sam', n: 2 }, 'en-XA');
     expect(out.startsWith('[Ĥéļļö Sam, 2 ðàýš')).toBe(true);
     expect(out.endsWith(']')).toBe(true);
     const plain = 'Hello Sam, 2 days';
-    expect(out.length).toBeGreaterThanOrEqual(Math.ceil(plain.length * 1.4) + 2);
+    expect(out.length).toBeGreaterThanOrEqual(
+      Math.ceil(plain.length * 1.4) + 2,
+    );
   });
 
   it('forces ar-XB right to left', () => {
@@ -131,7 +168,10 @@ describe('pseudo-locales (G12)', () => {
   });
 
   it('is off unless enabled', () => {
-    const off = createTranslator({ catalogs: { en: { hi: 'Hello' } }, defaultLang: 'en' });
+    const off = createTranslator({
+      catalogs: { en: { hi: 'Hello' } },
+      defaultLang: 'en',
+    });
     expect(off.isPseudo('en-XA')).toBe(false);
     expect(off.t('hi', {}, 'en-XA')).toBe('Hello');
   });
@@ -139,7 +179,10 @@ describe('pseudo-locales (G12)', () => {
 
 describe('mergeCatalogs (G10)', () => {
   it('deep merges, later wins, without mutating inputs', () => {
-    const base = { nav: { employee: 'Employee', payroll: 'Payroll' }, app: 'HR' };
+    const base = {
+      nav: { employee: 'Employee', payroll: 'Payroll' },
+      app: 'HR',
+    };
     const tenant = { nav: { employee: 'Staff' } };
     const brand = { app: 'Acme HR' };
     const snapshot = JSON.stringify([base, tenant, brand]);
@@ -150,10 +193,15 @@ describe('mergeCatalogs (G10)', () => {
     expect(JSON.stringify([base, tenant, brand])).toBe(snapshot);
   });
 
-  it.each(['__proto__', 'constructor', 'prototype'])('rejects %s anywhere', (key) => {
-    const evil = JSON.parse(`{"nav": {"${key}": {"polluted": true}}}`);
-    expect(() => mergeCatalogs({}, evil)).toThrow(TypeError);
-    expect(() => mergeCatalogs(JSON.parse(`{"${key}": {}}`))).toThrow(TypeError);
-    expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
-  });
+  it.each(['__proto__', 'constructor', 'prototype'])(
+    'rejects %s anywhere',
+    (key) => {
+      const evil = JSON.parse(`{"nav": {"${key}": {"polluted": true}}}`);
+      expect(() => mergeCatalogs({}, evil)).toThrow(TypeError);
+      expect(() => mergeCatalogs(JSON.parse(`{"${key}": {}}`))).toThrow(
+        TypeError,
+      );
+      expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
+    },
+  );
 });

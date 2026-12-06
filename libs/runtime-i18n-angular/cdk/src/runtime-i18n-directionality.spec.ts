@@ -16,8 +16,12 @@ describe('provideRuntimeI18nDirectionality (G1)', () => {
       providers: [
         TransferState,
         provideRuntimeI18n(
-          { defaultLang: 'en', supported: ['en', 'ar'], fetchCatalog: async () => ({}) },
-          { options: { autoDetect: false, storageKey: null } }
+          {
+            defaultLang: 'en',
+            supported: ['en', 'ar'],
+            fetchCatalog: async () => ({}),
+          },
+          { options: { autoDetect: false, storageKey: null } },
         ),
         provideRuntimeI18nDirectionality(),
       ],

@@ -12,7 +12,9 @@ function merge(target: Catalog, source: Catalog): Catalog {
   const out: Catalog = { ...target };
   for (const key of Object.keys(source)) {
     if (FORBIDDEN.has(key)) {
-      throw new TypeError(`[ngx-runtime-i18n] mergeCatalogs: refusing key "${key}".`);
+      throw new TypeError(
+        `[ngx-runtime-i18n] mergeCatalogs: refusing key "${key}".`,
+      );
     }
     const a = out[key];
     const b = source[key];
@@ -32,6 +34,12 @@ function merge(target: Catalog, source: Catalog): Catalog {
  * fetchCatalog: async (lang) => mergeCatalogs(await base(lang), await tenantOverlay(tenantId, lang))
  * @publicApi
  */
-export function mergeCatalogs(base: Catalog, ...overlays: ReadonlyArray<Catalog | null | undefined>): Catalog {
-  return overlays.reduce<Catalog>((acc, o) => (o ? merge(acc, o) : acc), merge({}, base));
+export function mergeCatalogs(
+  base: Catalog,
+  ...overlays: ReadonlyArray<Catalog | null | undefined>
+): Catalog {
+  return overlays.reduce<Catalog>(
+    (acc, o) => (o ? merge(acc, o) : acc),
+    merge({}, base),
+  );
 }

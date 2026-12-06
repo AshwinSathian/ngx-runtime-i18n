@@ -1,11 +1,19 @@
-import { ApplicationRef, makeStateKey, PLATFORM_ID, TransferState } from '@angular/core';
+import {
+  ApplicationRef,
+  makeStateKey,
+  PLATFORM_ID,
+  TransferState,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { BehaviorSubject } from 'rxjs';
 import type { Catalog, RuntimeI18nConfig } from '@ngx-runtime-i18n/core';
 import { I18nService } from './i18n.service';
 import { provideRuntimeI18n } from './provide-runtime-i18n';
 import type { RuntimeI18nOptions } from './tokens';
-import { DEFAULT_RUNTIME_I18N_STATE_KEY_PREFIX, getRuntimeI18nBootstrapStateKey } from './transfer-state-keys';
+import {
+  DEFAULT_RUNTIME_I18N_STATE_KEY_PREFIX,
+  getRuntimeI18nBootstrapStateKey,
+} from './transfer-state-keys';
 
 const FSI = '⁨';
 const PDI = '⁩';
@@ -46,21 +54,34 @@ async function setup(s: Setup = {}) {
   };
   await TestBed.configureTestingModule({
     providers: [
-      provideRuntimeI18n(cfg, { options: { autoDetect: false, storageKey: null, ...s.options } }),
+      provideRuntimeI18n(cfg, {
+        options: { autoDetect: false, storageKey: null, ...s.options },
+      }),
       TransferState,
-      ...(s.platform === 'server' ? [{ provide: PLATFORM_ID, useValue: 'server' }] : []),
+      ...(s.platform === 'server'
+        ? [{ provide: PLATFORM_ID, useValue: 'server' }]
+        : []),
     ],
   }).compileComponents();
-  if (s.isStable) Object.defineProperty(TestBed.inject(ApplicationRef), 'isStable', { value: s.isStable });
+  if (s.isStable)
+    Object.defineProperty(TestBed.inject(ApplicationRef), 'isStable', {
+      value: s.isStable,
+    });
   if (s.bootstrapLang) {
-    const key = makeStateKey<{ lang: string; catalogs: Record<string, Catalog> }>(
-      getRuntimeI18nBootstrapStateKey(DEFAULT_RUNTIME_I18N_STATE_KEY_PREFIX)
-    );
-    TestBed.inject(TransferState).set(key, { lang: s.bootstrapLang, catalogs: { [s.bootstrapLang]: catalogs[s.bootstrapLang] } });
+    const key = makeStateKey<{
+      lang: string;
+      catalogs: Record<string, Catalog>;
+    }>(getRuntimeI18nBootstrapStateKey(DEFAULT_RUNTIME_I18N_STATE_KEY_PREFIX));
+    TestBed.inject(TransferState).set(key, {
+      lang: s.bootstrapLang,
+      catalogs: { [s.bootstrapLang]: catalogs[s.bootstrapLang] },
+    });
   }
   const svc = TestBed.inject(I18nService);
   // Let startup finish (it sets the initial language once the app is stable).
-  if (!s.isStable) for (let i = 0; i < 20 && !svc.ready(); i++) await new Promise((r) => setTimeout(r, 0));
+  if (!s.isStable)
+    for (let i = 0; i < 20 && !svc.ready(); i++)
+      await new Promise((r) => setTimeout(r, 0));
   return { svc, fetchCatalog };
 }
 
@@ -90,7 +111,11 @@ describe('document lang and dir (G1)', () => {
   });
 
   it('writes the SSR language synchronously on the server, so the rendered HTML carries it', async () => {
-    await setup({ platform: 'server', bootstrapLang: 'ar', isStable: new BehaviorSubject(false) });
+    await setup({
+      platform: 'server',
+      bootstrapLang: 'ar',
+      isStable: new BehaviorSubject(false),
+    });
     expect(html().getAttribute('lang')).toBe('ar');
     expect(html().getAttribute('dir')).toBe('rtl');
   });
@@ -114,20 +139,40 @@ describe('document lang and dir (G1)', () => {
 describe('formatting through the service', () => {
   it('pluralizes Arabic without Angular locale data, and English ordinals correctly (G7)', async () => {
     const { svc } = await setup({ config: { numberingSystem: 'latn' } });
-    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23].map((n) => svc.t('rank', { n }))).toEqual(
-      ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd']
-    );
+    expect(
+      [1, 2, 3, 4, 11, 12, 13, 21, 22, 23].map((n) => svc.t('rank', { n })),
+    ).toEqual([
+      '1st',
+      '2nd',
+      '3rd',
+      '4th',
+      '11th',
+      '12th',
+      '13th',
+      '21st',
+      '22nd',
+      '23rd',
+    ]);
     await svc.setLang('ar');
     expect([0, 1, 2, 3, 11, 100].map((n) => svc.t('days', { n }))).toEqual([
-      'لا أيام', 'يوم واحد', 'يومان', '3 أيام', '11 يومًا', '100 يوم',
+      'لا أيام',
+      'يوم واحد',
+      'يومان',
+      '3 أيام',
+      '11 يومًا',
+      '100 يوم',
     ]);
   });
 
   it('isolates params from config and per call (G2)', async () => {
     const { svc } = await setup({ config: { isolateParams: true } });
     await svc.setLang('ar');
-    expect(svc.t('hello', { name: 'EA-0001' })).toBe(`مرحبا ${FSI}EA-0001${PDI}`);
-    expect(svc.t('hello', { name: 'EA-0001' }, { isolateParams: false })).toBe('مرحبا EA-0001');
+    expect(svc.t('hello', { name: 'EA-0001' })).toBe(
+      `مرحبا ${FSI}EA-0001${PDI}`,
+    );
+    expect(svc.t('hello', { name: 'EA-0001' }, { isolateParams: false })).toBe(
+      'مرحبا EA-0001',
+    );
   });
 
   it('uses the config time zone and per-call overrides (G3)', async () => {
@@ -140,9 +185,18 @@ describe('formatting through the service', () => {
   });
 
   it('formats numbers, money and dates for the active language (G9)', async () => {
-    const { svc } = await setup({ config: { numberingSystem: { ar: 'arab' } } });
+    const { svc } = await setup({
+      config: { numberingSystem: { ar: 'arab' } },
+    });
     expect(svc.formatNumber('1234.50', '::.00')).toBe('1,234.50');
-    expect(svc.formatMoney('-625', 'AED', { currencySign: 'accounting', currencyDisplay: 'code' }).replace(/\u00a0/g, ' ')).toBe('(AED 625.00)');
+    expect(
+      svc
+        .formatMoney('-625', 'AED', {
+          currencySign: 'accounting',
+          currencyDisplay: 'code',
+        })
+        .replace(/\u00a0/g, ' '),
+    ).toBe('(AED 625.00)');
     await svc.setLang('ar');
     expect(svc.formatNumber(12)).toBe('١٢');
   });
@@ -152,13 +206,19 @@ describe('formatting through the service', () => {
     const { svc } = await setup({ config: { onMissingKey } });
     await svc.setLang('ar');
     expect(svc.t('nope', { a: 1 })).toBe('!nope');
-    expect(onMissingKey).toHaveBeenCalledWith('nope', { lang: 'ar', scope: undefined, params: { a: 1 } });
+    expect(onMissingKey).toHaveBeenCalledWith('nope', {
+      lang: 'ar',
+      scope: undefined,
+      params: { a: 1 },
+    });
   });
 });
 
 describe('pseudo-locales (G12)', () => {
   it('switches to en-XA and ar-XB without fetching a catalog for them', async () => {
-    const { svc, fetchCatalog } = await setup({ options: { pseudoLocales: true } });
+    const { svc, fetchCatalog } = await setup({
+      options: { pseudoLocales: true },
+    });
     await tick();
     await svc.setLang('ar-XB');
     expect(svc.lang()).toBe('ar-XB');
@@ -182,7 +242,10 @@ describe('catalogVersion (G11)', () => {
   const opts = { cacheMode: 'storage' as const, cacheKeyPrefix: 'acme:' };
 
   it('never serves a catalog stored under another version', async () => {
-    localStorage.setItem('acme:ar', JSON.stringify({ v: 'old', c: { hello: 'STALE {name}' } }));
+    localStorage.setItem(
+      'acme:ar',
+      JSON.stringify({ v: 'old', c: { hello: 'STALE {name}' } }),
+    );
     let release!: () => void;
     const gate = new Promise<void>((r) => (release = r));
     const { svc } = await setup({
@@ -201,7 +264,10 @@ describe('catalogVersion (G11)', () => {
     release();
     await switching;
     expect(svc.t('hello', { name: 'x' })).toBe('مرحبا x');
-    expect(JSON.parse(localStorage.getItem('acme:ar') ?? '{}')).toEqual({ v: 'new', c: catalogs['ar'] });
+    expect(JSON.parse(localStorage.getItem('acme:ar') ?? '{}')).toEqual({
+      v: 'new',
+      c: catalogs['ar'],
+    });
   });
 
   it('treats a 3.0 raw entry as stale once a version is set, and serves a matching one', async () => {
@@ -210,12 +276,18 @@ describe('catalogVersion (G11)', () => {
     await first.svc.setLang('ar');
     expect(first.svc.t('hello', { name: 'x' })).toBe('مرحبا x');
 
-    localStorage.setItem('acme:ar', JSON.stringify({ v: 'v1', c: { hello: 'CACHED {name}' } }));
+    localStorage.setItem(
+      'acme:ar',
+      JSON.stringify({ v: 'v1', c: { hello: 'CACHED {name}' } }),
+    );
     // Hold the background refresh so the assertion sees what storage served.
     const never = new Promise<Catalog>(() => undefined);
     const second = await setup({
       options: { ...opts, catalogVersion: 'v1' },
-      config: { fetchCatalog: async (lang: string) => (lang === 'ar' ? never : catalogs[lang]) },
+      config: {
+        fetchCatalog: async (lang: string) =>
+          lang === 'ar' ? never : catalogs[lang],
+      },
     });
     await second.svc.setLang('ar');
     expect(second.svc.t('hello', { name: 'x' })).toBe('CACHED x');

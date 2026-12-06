@@ -1,7 +1,15 @@
-import { ChangeDetectionStrategy, Component, TransferState } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  TransferState,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { I18nService } from './i18n.service';
-import { I18nDatePipe, I18nMoneyPipe, I18nNumberPipe } from './i18n-format.pipes';
+import {
+  I18nDatePipe,
+  I18nMoneyPipe,
+  I18nNumberPipe,
+} from './i18n-format.pipes';
 import { provideRuntimeI18n } from './provide-runtime-i18n';
 
 @Component({
@@ -9,9 +17,23 @@ import { provideRuntimeI18n } from './provide-runtime-i18n';
   imports: [I18nNumberPipe, I18nMoneyPipe, I18nDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<p id="n">{{ amount | i18nNumber: '::.00' }}</p>
-    <p id="m">{{ deduction | i18nMoney: 'AED' : { currencySign: 'accounting', currencyDisplay: 'code' } }}</p>
+    <p id="m">
+      {{
+        deduction
+          | i18nMoney
+            : 'AED'
+            : { currencySign: 'accounting', currencyDisplay: 'code' }
+      }}
+    </p>
     <p id="d">{{ at | i18nDate: '::Hm' }}</p>
-    <p id="h">{{ at | i18nDate: 'long' : { calendar: 'islamic-umalqura', numberingSystem: 'latn' } }}</p>
+    <p id="h">
+      {{
+        at
+          | i18nDate
+            : 'long'
+            : { calendar: 'islamic-umalqura', numberingSystem: 'latn' }
+      }}
+    </p>
     <p id="e">{{ missing | i18nNumber }}</p>`,
 })
 class Host {
@@ -34,12 +56,15 @@ describe('format pipes (G9)', () => {
             numberingSystem: { ar: 'arab' },
             fetchCatalog: async () => ({}),
           },
-          { options: { autoDetect: false, storageKey: null } }
+          { options: { autoDetect: false, storageKey: null } },
         ),
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(Host);
-    const text = (id: string) => (fixture.nativeElement.querySelector(`#${id}`).textContent as string).replace(/[\u00a0\u202f]/g, ' ');
+    const text = (id: string) =>
+      (
+        fixture.nativeElement.querySelector(`#${id}`).textContent as string
+      ).replace(/[\u00a0\u202f]/g, ' ');
     const i18n = TestBed.inject(I18nService);
     await fixture.whenStable();
     fixture.detectChanges();
@@ -57,6 +82,12 @@ describe('format pipes (G9)', () => {
 
     await i18n.setLang('ar');
     fixture.detectChanges();
-    expect(text('n')).toBe(new Intl.NumberFormat('ar', { numberingSystem: 'arab', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(1234567.5));
+    expect(text('n')).toBe(
+      new Intl.NumberFormat('ar', {
+        numberingSystem: 'arab',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(1234567.5),
+    );
   });
 });

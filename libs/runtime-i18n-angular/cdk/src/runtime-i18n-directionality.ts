@@ -1,5 +1,13 @@
 import { Directionality } from '@angular/cdk/bidi';
-import { effect, inject, Injectable, Injector, OnDestroy, Provider, untracked } from '@angular/core';
+import {
+  effect,
+  inject,
+  Injectable,
+  Injector,
+  OnDestroy,
+  Provider,
+  untracked,
+} from '@angular/core';
 import { I18nService } from '@ngx-runtime-i18n/angular';
 
 type Dir = 'ltr' | 'rtl';
@@ -11,14 +19,17 @@ type Dir = 'ltr' | 'rtl';
  * @publicApi
  */
 @Injectable()
-export class RuntimeI18nDirectionality extends Directionality implements OnDestroy {
+export class RuntimeI18nDirectionality
+  extends Directionality
+  implements OnDestroy
+{
   private readonly i18n = inject(I18nService);
   private readonly watch = effect(
     () => {
       const dir = this.i18n.dir();
       untracked(() => this.apply(dir));
     },
-    { injector: inject(Injector) }
+    { injector: inject(Injector) },
   );
 
   constructor() {
@@ -30,7 +41,10 @@ export class RuntimeI18nDirectionality extends Directionality implements OnDestr
     if (this.value === dir) return;
     // CDK 19+ keeps the value in a writable `valueSignal` behind a `value` getter;
     // older CDK has a plain `value` field.
-    const self = this as unknown as { valueSignal?: { set(v: Dir): void }; value: Dir };
+    const self = this as unknown as {
+      valueSignal?: { set(v: Dir): void };
+      value: Dir;
+    };
     if (self.valueSignal) self.valueSignal.set(dir);
     else self.value = dir;
     if (emit) this.change.emit(dir);

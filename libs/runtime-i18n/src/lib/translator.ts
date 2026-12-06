@@ -8,7 +8,9 @@ import type {
   TranslationParams,
 } from './types';
 
-type CatalogSource = ReadonlyMap<string, Catalog> | Readonly<Record<string, Catalog>>;
+type CatalogSource =
+  | ReadonlyMap<string, Catalog>
+  | Readonly<Record<string, Catalog>>;
 
 /**
  * Configuration for {@link createTranslator}. The same shape works in the browser and
@@ -70,7 +72,7 @@ export interface Translator {
   t<K extends TranslationKey>(
     key: K,
     params?: TranslationParams<K> | null,
-    langOrOptions?: string | TranslateOptions
+    langOrOptions?: string | TranslateOptions,
   ): string;
   /** Whether `key` exists anywhere in `lang`'s fallback chain (base catalogs only). */
   has(key: string, lang?: string): boolean;
@@ -82,7 +84,10 @@ export interface Translator {
   isPseudo(lang: string): boolean;
 }
 
-const PSEUDO: Record<string, 'en-XA' | 'ar-XB'> = { 'en-xa': 'en-XA', 'ar-xb': 'ar-XB' };
+const PSEUDO: Record<string, 'en-XA' | 'ar-XB'> = {
+  'en-xa': 'en-XA',
+  'ar-xb': 'ar-XB',
+};
 
 /**
  * Creates a framework-free translator. `I18nService` in `@ngx-runtime-i18n/angular`
@@ -101,13 +106,18 @@ export function createTranslator(config: TranslatorConfig): Translator {
         ? (src as Record<string, Catalog>)[lang]
         : undefined;
 
-  const pseudo = (lang: string) => (config.pseudoLocales ? PSEUDO[lang.toLowerCase().replace(/_/g, '-')] : undefined);
+  const pseudo = (lang: string) =>
+    config.pseudoLocales
+      ? PSEUDO[lang.toLowerCase().replace(/_/g, '-')]
+      : undefined;
 
   const fallbackChain = (lang: string): string[] => {
     const chain: string[] = [];
     const push = (candidate: string | undefined) => {
       if (!candidate) return;
-      const resolved = config.supported ? resolveLang(config.supported, candidate) : candidate;
+      const resolved = config.supported
+        ? resolveLang(config.supported, candidate)
+        : candidate;
       if (resolved && !chain.includes(resolved)) chain.push(resolved);
     };
     // A pseudo-locale renders the default language's text.
@@ -119,11 +129,17 @@ export function createTranslator(config: TranslatorConfig): Translator {
 
   return {
     t(key, params, langOrOptions) {
-      const opts: TranslateOptions = typeof langOrOptions === 'string' ? { lang: langOrOptions } : (langOrOptions ?? {});
+      const opts: TranslateOptions =
+        typeof langOrOptions === 'string'
+          ? { lang: langOrOptions }
+          : (langOrOptions ?? {});
       const lang = opts.lang ?? config.defaultLang;
       const p = (params ?? undefined) as Record<string, unknown> | undefined;
       const chain = fallbackChain(lang);
-      const sources: CatalogSource[] = [...(opts.scopes ?? []).map((s) => s.catalogs), config.catalogs];
+      const sources: CatalogSource[] = [
+        ...(opts.scopes ?? []).map((s) => s.catalogs),
+        config.catalogs,
+      ];
       const ps = pseudo(lang);
       for (const src of sources) {
         for (const candidate of chain) {
@@ -152,7 +168,11 @@ export function createTranslator(config: TranslatorConfig): Translator {
     fallbackChain,
     dir(lang = config.defaultLang) {
       const ps = pseudo(lang);
-      return ps ? (ps === 'ar-XB' ? 'rtl' : 'ltr') : getDirection(lang, config.directions);
+      return ps
+        ? ps === 'ar-XB'
+          ? 'rtl'
+          : 'ltr'
+        : getDirection(lang, config.directions);
     },
     isPseudo: (lang) => !!pseudo(lang),
   };

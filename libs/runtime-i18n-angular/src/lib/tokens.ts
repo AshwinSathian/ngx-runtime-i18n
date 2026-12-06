@@ -1,20 +1,24 @@
 import { InjectionToken } from '@angular/core';
-import type { Catalog, PluralResolver, RuntimeI18nConfig } from '@ngx-runtime-i18n/core';
+import type {
+  Catalog,
+  PluralResolver,
+  RuntimeI18nConfig,
+} from '@ngx-runtime-i18n/core';
 
 export const RUNTIME_I18N_CONFIG = new InjectionToken<RuntimeI18nConfig>(
-  'RUNTIME_I18N_CONFIG'
+  'RUNTIME_I18N_CONFIG',
 );
 
 export const RUNTIME_I18N_CATALOGS = new InjectionToken<Map<string, Catalog>>(
-  'RUNTIME_I18N_CATALOGS'
+  'RUNTIME_I18N_CATALOGS',
 );
 
 export const RUNTIME_I18N_LOCALES = new InjectionToken<Set<string>>(
-  'RUNTIME_I18N_LOCALES'
+  'RUNTIME_I18N_LOCALES',
 );
 
 export const RUNTIME_I18N_STATE_KEY = new InjectionToken<string>(
-  'RUNTIME_I18N_STATE_KEY'
+  'RUNTIME_I18N_STATE_KEY',
 );
 
 export const RUNTIME_I18N_LOCALE_LOADERS = new InjectionToken<
@@ -58,10 +62,13 @@ export interface RuntimeI18nOptions {
 }
 
 export const RUNTIME_I18N_OPTIONS = new InjectionToken<RuntimeI18nOptions>(
-  'RUNTIME_I18N_OPTIONS'
+  'RUNTIME_I18N_OPTIONS',
 );
 
-export const RUNTIME_I18N_PLURAL_RESOLVER =
-  new InjectionToken<PluralResolver>('RUNTIME_I18N_PLURAL_RESOLVER');
+export const RUNTIME_I18N_PLURAL_RESOLVER = new InjectionToken<PluralResolver>(
+  'RUNTIME_I18N_PLURAL_RESOLVER',
+);
 
-export const RUNTIME_I18N_SCOPES = new InjectionToken<string[]>('RUNTIME_I18N_SCOPES');
+export const RUNTIME_I18N_SCOPES = new InjectionToken<string[]>(
+  'RUNTIME_I18N_SCOPES',
+);

@@ -14,7 +14,13 @@ abstract class FormatPipe {
   protected memo(args: unknown[], run: () => string): string {
     const lang = this.i18n.lang();
     const l = this.last;
-    if (l && l.lang === lang && l.args.length === args.length && l.args.every((a, i) => a === args[i])) return l.out;
+    if (
+      l &&
+      l.lang === lang &&
+      l.args.length === args.length &&
+      l.args.every((a, i) => a === args[i])
+    )
+      return l.out;
     const out = run();
     this.last = { args, lang, out };
     return out;
@@ -31,9 +37,15 @@ abstract class FormatPipe {
  */
 @Pipe({ name: 'i18nNumber', standalone: true, pure: false })
 export class I18nNumberPipe extends FormatPipe implements PipeTransform {
-  transform(value: unknown, style?: string | Intl.NumberFormatOptions, options?: FormatOptions): string {
+  transform(
+    value: unknown,
+    style?: string | Intl.NumberFormatOptions,
+    options?: FormatOptions,
+  ): string {
     if (value == null || value === '') return '';
-    return this.memo([value, style, options], () => this.i18n.formatNumber(value, style, options));
+    return this.memo([value, style, options], () =>
+      this.i18n.formatNumber(value, style, options),
+    );
   }
 }
 
@@ -46,9 +58,16 @@ export class I18nNumberPipe extends FormatPipe implements PipeTransform {
  */
 @Pipe({ name: 'i18nMoney', standalone: true, pure: false })
 export class I18nMoneyPipe extends FormatPipe implements PipeTransform {
-  transform(value: unknown, currency: string, style?: Intl.NumberFormatOptions, options?: FormatOptions): string {
+  transform(
+    value: unknown,
+    currency: string,
+    style?: Intl.NumberFormatOptions,
+    options?: FormatOptions,
+  ): string {
     if (value == null || value === '') return '';
-    return this.memo([value, currency, style, options], () => this.i18n.formatMoney(value, currency, style, options));
+    return this.memo([value, currency, style, options], () =>
+      this.i18n.formatMoney(value, currency, style, options),
+    );
   }
 }
 
@@ -64,8 +83,14 @@ export class I18nMoneyPipe extends FormatPipe implements PipeTransform {
  */
 @Pipe({ name: 'i18nDate', standalone: true, pure: false })
 export class I18nDatePipe extends FormatPipe implements PipeTransform {
-  transform(value: unknown, style?: string | Intl.DateTimeFormatOptions, options?: FormatOptions): string {
+  transform(
+    value: unknown,
+    style?: string | Intl.DateTimeFormatOptions,
+    options?: FormatOptions,
+  ): string {
     if (value == null || value === '') return '';
-    return this.memo([value, style, options], () => this.i18n.formatDate(value, style ?? 'medium', options));
+    return this.memo([value, style, options], () =>
+      this.i18n.formatDate(value, style ?? 'medium', options),
+    );
   }
 }
