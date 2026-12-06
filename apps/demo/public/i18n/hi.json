@@ -4,5 +4,15 @@
   },
   "cart": {
     "items": "{count, plural, one {1 वस्तु} other {# वस्तुएँ}}"
+  },
+  "payroll": {
+    "title": "वेतन पर्ची",
+    "employee": "कर्मचारी {name} ({code}), IBAN {iban}",
+    "punch": "{at, time, short} पर उपस्थिति दर्ज",
+    "date": "{d, date, long}",
+    "deduction": "कटौती: {amount, number, ::currency/AED sign-accounting unit-width-iso-code .00}",
+    "leave": "{n, plural, =0 {कोई छुट्टी नहीं} one {# दिन की छुट्टी} other {# दिन की छुट्टी}}",
+    "start": "शुरुआत",
+    "end": "अंत"
   }
 }

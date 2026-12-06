@@ -33,7 +33,17 @@
     >
       Deutsch (German)
     </button>
+
+    <button
+      [class.primary]="i18n.lang() === 'ar'"
+      [attr.aria-pressed]="i18n.lang() === 'ar'"
+      (click)="switch('ar')"
+    >
+      العربية (Arabic)
+    </button>
   </div>
+
+  <app-payroll />
 
   <div class="status">
     lang={{ i18n.lang() }} | ready={{ i18n.ready() }} | items={{ items().length

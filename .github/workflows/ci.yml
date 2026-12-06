@@ -103,5 +103,8 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: SSR e2e (per-request language, hydration)
+      - name: SSR e2e (per-request language, hydration, Arabic)
         run: npx nx e2e demo-ssr-e2e -- --project=chromium
+
+      - name: CSR e2e (English/Arabic switching)
+        run: npx nx e2e demo-e2e -- --project=chromium

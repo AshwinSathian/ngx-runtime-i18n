@@ -4,5 +4,15 @@
   },
   "cart": {
     "items": "{count, plural, =0 {Keine Artikel} one {1 Artikel} other {# Artikel}}"
+  },
+  "payroll": {
+    "title": "Gehaltsabrechnung",
+    "employee": "Mitarbeiter {name} ({code}), IBAN {iban}",
+    "punch": "Eingestempelt um {at, time, short}",
+    "date": "{d, date, long}",
+    "deduction": "Abzug: {amount, number, ::currency/AED sign-accounting unit-width-iso-code .00}",
+    "leave": "{n, plural, =0 {Keine Urlaubstage} one {# Urlaubstag} other {# Urlaubstage}}",
+    "start": "Anfang",
+    "end": "Ende"
   }
 }

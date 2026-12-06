@@ -1,11 +1,18 @@
-
-import { Component, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { I18nPipe, I18nService } from '@ngx-runtime-i18n/angular';
+import { Payroll } from './payroll';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [I18nPipe],
+  imports: [I18nPipe, Payroll],
   templateUrl: './app.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./app.css'],
@@ -24,7 +31,7 @@ export class App {
   reset = () => this.items.set(0);
 
   // Language list
-  langs = ['en', 'hi', 'de'] as const;
+  langs = ['en', 'hi', 'de', 'ar'] as const;
 
   // For button state
   isActive = (l: string) => computed(() => this.lang() === l);
