@@ -57,7 +57,7 @@
     "satori": "^0.33.5",
     "shiki": "^4.4.3",
     "unified": "^11.0.5",
-    "unist-util-visit": "^5.1.0",
+    "unist-util-visit": "^5.2.0",
     "zod": "^4.4.3",
     "zone.js": "~0.16.2"
   },
