@@ -98,11 +98,11 @@
     "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.19.0",
-    "@typescript-eslint/utils": "8.74.0",
+    "@typescript-eslint/utils": "8.75.0",
     "angular-eslint": "^22.8.0",
     "autoprefixer": "^10.4.0",
-    "eslint": "^10.16.0",
-    "eslint-config-prettier": "^10.1.9",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-playwright": "^2.12.2",
     "jest": "^30.0.0",
     "jest-environment-jsdom": "^30.0.0",
@@ -120,7 +120,7 @@
     "ts-node": "10.9.2",
     "tslib": "^2.3.0",
     "typescript": "~6.0.3",
-    "typescript-eslint": "8.74.0",
+    "typescript-eslint": "8.75.0",
     "verdaccio": "^6.0.5"
   },
   "nx": {
