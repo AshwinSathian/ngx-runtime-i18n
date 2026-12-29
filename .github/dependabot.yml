@@ -11,7 +11,7 @@ updates:
       - dependency-name: 'typescript'
         update-types:
           ['version-update:semver-major', 'version-update:semver-minor']
-      # Types follow the oldest Node the tooling runs on (22, in release.yml).
+      # Types follow the oldest Node the CLI supports (22, in tools/cli/package.json).
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
     groups:
