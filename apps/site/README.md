@@ -30,10 +30,10 @@ nx e2e site-e2e      # end-to-end tests (Playwright), including accessibility ch
 ## Redeploy
 
 ```bash
-nx run site:deploy
+npm run deploy:site
 ```
 
-Builds, generates the root `404.html` fallback, and deploys to Cloudflare Pages tagged to the `main`/production branch explicitly (`--branch=main`) — without this flag, `wrangler` auto-detects the local git branch, which produces a Preview deployment invisible on the production URL/custom domain if run from a worktree or feature branch. Requires `npx wrangler login` once per machine.
+This is the only way the site goes live. It ships `origin/main` whatever you have checked out: it waits for that commit's CI, then works in a temporary worktree. There it lints, tests and builds the site without the Nx cache, generates the root `404.html`, and deploys to the production branch of the Pages project. It then checks that the live site serves that exact build, that a docs page works and that an unknown page returns 404. If a check fails, it puts back the deployment that was live just before its own and exits with an error; if someone else has deployed since, it changes nothing and says what is live. Requires `npx wrangler login` once per machine.
 
 ## Design reference
 

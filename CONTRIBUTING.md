@@ -15,9 +15,9 @@ Thank you for your interest in contributing to **@ngx-runtime-i18n**!
 2. Verify builds and tests before committing:
 
    ```bash
-   nx run-many -t build -p=runtime-i18n,runtime-i18n-angular,runtime-i18n-primeng,runtime-i18n-material,runtime-i18n-schematics --configuration=production
-   nx run-many -t test -p=runtime-i18n,runtime-i18n-angular,runtime-i18n-primeng,runtime-i18n-material,runtime-i18n-schematics
-   nx test cli
+   npx nx run-many -t build -p=runtime-i18n,runtime-i18n-angular,runtime-i18n-primeng,runtime-i18n-material,runtime-i18n-schematics --configuration=production
+   npx nx run-many -t test -p=runtime-i18n,runtime-i18n-angular,runtime-i18n-primeng,runtime-i18n-material,runtime-i18n-schematics
+   npx nx test cli
    ```
 
    This mirrors what CI (`.github/workflows/ci.yml`) runs on every push and pull request.
@@ -25,8 +25,8 @@ Thank you for your interest in contributing to **@ngx-runtime-i18n**!
 3. Test the demos:
 
    ```bash
-   nx serve demo        # CSR demo → http://localhost:4200
-   nx serve demo-ssr    # SSR demo → http://localhost:4000
+   npx nx serve demo        # CSR demo → http://localhost:4200
+   npx nx serve demo-ssr    # SSR demo → http://localhost:4000
    ```
 
    Before running, ensure you have language catalogs in:
@@ -36,8 +36,8 @@ Thank you for your interest in contributing to **@ngx-runtime-i18n**!
 
 4. Run formatting and lint checks before committing:
    ```bash
-   nx format:write
-   nx lint
+   npx nx format:write
+   npx nx lint
    ```
 
 ---
@@ -95,26 +95,31 @@ for each publish automatically.
 
 ### Publishing a release
 
-1. Bump the version of the specific package you're releasing (run from that package's
-   directory, e.g. `libs/runtime-i18n` for core, `tools/cli` for the CLI):
+1. In a pull request, bump the version of each package you are releasing and update `CHANGELOG.md`. Run this in the
+   package's folder, for example `libs/runtime-i18n` for core or `tools/cli` for the CLI:
 
    ```bash
-   cd libs/runtime-i18n
    npm version patch|minor|major --no-git-tag-version
    ```
 
-2. Commit the version bump, then create and push a tag in `<package-name>@<version>` form
-   (this exact shape is what `release.yml` matches on and parses):
+2. Merge the pull request once CI is green, then release. The command reads `origin/main`, so it
+   does not matter what you have checked out:
 
    ```bash
-   git add libs/runtime-i18n/package.json
-   git commit -m "chore(release): @ngx-runtime-i18n/core@2.1.0"
-   git tag @ngx-runtime-i18n/core@2.1.0
-   git push && git push origin @ngx-runtime-i18n/core@2.1.0
+   npm run release -- --dry-run   # prints what would be published
+   npm run release
    ```
 
-3. GitHub Actions builds, sanitizes, and publishes that one package to npm — no other
-   packages are touched by this run.
+`npm run release` (`tools/release.mjs`) waits for CI on that commit, then publishes every package whose version is not on
+npm yet: core first, then angular, then material, primeng, schematics and the CLI. It pushes one tag at a time and
+waits until npm serves that version before the next, because angular needs its core on npm, and because GitHub starts no
+workflow at all when more than three tags arrive in one push. If a package fails, the ones after it are not published.
+Run the command again to continue: a tag that is already pushed is not pushed twice, its failed jobs are run again. When
+the cause is in the code, that fails again too, so fix it and release a new version.
+
+Each tag has the form `<package-name>@<version>`. `release.yml` refuses a tag that is not on `main` or does not match
+the version in that package's `package.json`, tests and builds the package in a job without publish rights, and
+publishes the result from a second job.
 
 ---
 

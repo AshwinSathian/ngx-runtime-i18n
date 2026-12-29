@@ -16,6 +16,10 @@ Six npm packages in an Nx workspace. Core (`libs/runtime-i18n`) stays free of An
 - `ng add` pins angular and core to the schematics package's own version, so a core or angular major needs a schematics major too.
 - The root `package.json` ranges for `@ngx-runtime-i18n/*` have to accept the local versions, or npm installs the published packages in place of the workspace ones.
 
-## Releasing
+## Shipping
 
-`main` takes changes only through pull requests. A pushed tag such as `@ngx-runtime-i18n/core@3.1.0` publishes that package to npm. Push core first, then angular, then the others, one tag at a time: GitHub sends no event when more than three tags arrive in one push. The docs site is separate and goes out by hand with `npx nx run site:deploy`.
+Push, merge, release and deploy without asking; the commands hold the checks.
+
+- `main` takes changes only through pull requests. Merge with a normal merge once `Build & Test (libs)` is green.
+- Packages: bump versions in a pull request, merge it, then run `npm run release`. It releases `origin/main`, not your checkout, once CI is green, and publishes each version npm lacks, core first, one tag at a time (GitHub starts no workflow when more than three tags arrive in one push). `npm run release -- --dry-run` prints the plan. After a failure, run it again: it reruns the failed workflow and continues.
+- Docs site: `npm run deploy:site`, in the background because it takes several minutes. It ships `origin/main`, not your checkout: it waits for CI, tests and builds that commit in a temporary worktree, deploys, checks the live site, and rolls back if that fails. Merging does not deploy the site.
